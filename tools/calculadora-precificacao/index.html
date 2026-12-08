@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precificação Clínica</title>
+<meta name="claude:search" content="Calculadora de precificação para clínicas médicas e consultórios. Em três passos o usuário informa custos fixos, capacidade da agenda, impostos, insumos e repasse, e recebe o preço sugerido pelo método do markup divisor, o preço mínimo sem prejuízo e um gráfico de rosca da composição do preço. Inclui simulador de desconto no PIX e parcelamento, validador de convênio com glosa e ficha técnica para impressão. Visual clínico branco e azul-petróleo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: ferramenta financeira para médico e secretária, calma e exata
+   IDEA a ficha técnica de custo de um procedimento, como a planilha que a contabilidade entregaria, mas viva
+   PICTURE o preço sugerido grande com a rosca "para onde vai cada real", sempre visível ao lado dos campos
+   COLOUR branco, cinza claro, azul-petróleo dominante, esmeralda para lucro/ok, âmbar e vermelho para alertas
+   TYPE Manrope 800 para números e títulos + Inter para texto
+   LAYOUT laptop: faixa petróleo com título e passos; formulário à esquerda, resultado fixo à direita. Celular: passos, campos, barra de preço fixa embaixo */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c171a);--panel:light-dark(#f2f5f6,#132226);--line:light-dark(#d9e1e4,#26393e);
+--ink:light-dark(#10252a,#e4edef);--mute:light-dark(#566a70,#93a8ae);
+--pet:light-dark(#0b5a66,#5cc4d1);--band:light-dark(#0b4c57,#0a2a30);
+--em:light-dark(#0c8f66,#3fd3a2);--amb:light-dark(#a86a00,#f2b441);--red:light-dark(#c3362d,#ff7d74);
+--c1:#0b5a66;--c2:#4aa7b4;--c3:#9aa9ae;--c4:#e0a030;--c5:#13a676}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Manrope,Inter,sans-serif;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 4px;line-height:1.15}
+h3{font-size:17px;margin:0 0 10px}
+p{margin:0 0 10px}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--band);color:#fff;padding:22px max(4vw,16px) 0}
+.hw{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px}
+.top p{opacity:.85;margin:0;max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--pet)}
+.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.top .btn:hover{background:rgba(255,255,255,.1)}
+.top .btn.pri,.btn.pri{background:#fff;color:#0b4c57;border-color:#fff}
+.btn.solid{background:var(--pet);color:var(--bg);border-color:var(--pet)}
+.btn.danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.steps{max-width:1240px;margin:18px auto 0;display:flex;gap:4px;overflow-x:auto}
+.steps button{flex:1 0 auto;min-height:48px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.08);color:#fff;padding:0 18px;cursor:pointer;font-weight:600;text-align:left;display:flex;align-items:center;gap:10px}
+.steps button b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.18);font-size:14px}
+.steps button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.steps button[aria-selected=true] b{background:var(--pet);color:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.card>.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.lab{display:flex;align-items:center;gap:6px;font-weight:500}
+.money,.unit{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding:0 10px}
+.money:focus-within,.unit:focus-within{border-color:var(--pet)}
+.money span,.unit span{color:var(--mute);font-size:14px;white-space:nowrap}
+.money input,.unit input{border:0;background:transparent;width:100%;min-height:42px;font-size:16px;outline:0;text-align:right;font-variant-numeric:tabular-nums}
+.txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.txt:focus{border-color:var(--pet);outline:0}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:2px solid var(--ink);font-weight:700}
+.total .num{font-size:24px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fld label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:15px;margin-bottom:6px}
+.q{width:22px;height:22px;flex:none;border-radius:50%;border:1px solid var(--pet);background:transparent;color:var(--pet);font-size:13px;font-weight:700;cursor:help;padding:0;line-height:1;position:relative}
+.q::after{content:"";position:absolute;inset:-11px}
+#tip{position:fixed;z-index:50;max-width:min(300px,calc(100vw - 16px));background:var(--ink);color:var(--bg);font-size:14px;line-height:1.45;padding:10px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);display:none;pointer-events:none}
+.rng{margin-top:8px}
+.rng .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rng .val{font-family:Manrope,sans-serif;font-weight:800;font-size:20px;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--pet);cursor:pointer;margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.stat .num{font-size:20px;font-weight:800;white-space:nowrap}
+.stat.key{border-color:var(--pet);box-shadow:inset 4px 0 0 var(--pet)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;line-height:1.25;font-size:15px}
+.seg button small{display:block;color:var(--mute);font-size:13px}
+.seg button[aria-pressed=true]{border-color:var(--pet);background:color-mix(in srgb,var(--pet) 12%,var(--bg));box-shadow:inset 0 0 0 1px var(--pet)}
+.hide{display:none!important}
+.sw{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px;font-weight:500}
+.sw input{appearance:none;width:48px;height:28px;border-radius:14px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.sw input:checked{background:var(--em)}
+.sw input:checked::after{left:23px}
+.mats{width:100%;border-collapse:collapse;font-size:15px}
+.mats th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line)}
+.mats td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mats td.c{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mats .money{min-height:40px}.mats .money input{min-height:38px}
+.x{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--mute);font-size:18px}
+.x:hover{color:var(--red);border-color:var(--red)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.saved{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.saved select{flex:1 1 200px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.note{font-size:13px;color:var(--mute)}
+.ok{color:var(--em)}.warn{color:var(--amb)}.bad{color:var(--red)}
+.res{position:sticky;top:16px}
+.rc{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 0 var(--line)}
+.rc .lbl{font-size:14px;color:var(--mute);font-weight:500}
+.big{font-family:Manrope,sans-serif;font-weight:800;font-size:clamp(40px,5vw,52px);line-height:1;color:var(--pet);margin:4px 0 6px;white-space:nowrap}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.mini div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.mini b{display:block;font-family:Manrope,sans-serif;font-size:19px;white-space:nowrap}
+.mini small{color:var(--mute);font-size:13px}
+.donut{position:relative;width:min(220px,100%);aspect-ratio:1;margin:8px auto 14px}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:24;transition:stroke-dasharray .5s ease,stroke-dashoffset .5s ease}
+.donut .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .ctr b{font-family:Manrope,sans-serif;font-size:24px;line-height:1.1}
+.donut .ctr small{color:var(--mute);font-size:13px}
+.leg{display:grid;gap:6px;font-size:14px}
+.leg .li{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.leg i{width:12px;height:12px;border-radius:3px}
+.leg .v{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.leg .p{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;width:3.6em;text-align:right}
+.alert{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;border:1px solid}
+.alert.bad{background:color-mix(in srgb,var(--red) 10%,var(--bg));border-color:color-mix(in srgb,var(--red) 40%,var(--bg));color:var(--ink)}
+.alert.warn{background:color-mix(in srgb,var(--amb) 12%,var(--bg));border-color:color-mix(in srgb,var(--amb) 45%,var(--bg));color:var(--ink)}
+.alert.ok{background:color-mix(in srgb,var(--em) 10%,var(--bg));border-color:color-mix(in srgb,var(--em) 40%,var(--bg));color:var(--ink)}
+.band3{position:relative;height:10px;border-radius:5px;margin:2px 0 4px;background:linear-gradient(90deg,var(--red) 0 20%,var(--amb) 20% 30%,var(--em) 30% 70%,var(--amb) 70% 100%)}
+.band3 i{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.bandl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--pet);color:var(--bg);border-color:var(--pet)}
+.kv{width:100%;border-collapse:collapse;font-size:15px}
+.kv td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.kv td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.kv tr.t td{border-top:2px solid var(--ink);border-bottom:0;font-weight:800;font-size:17px}
+.memo{font-size:14px;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:14px;font-variant-numeric:tabular-nums}
+.memo p{margin:0 0 4px}
+.verdict{font-family:Manrope,sans-serif;font-size:26px;font-weight:800;line-height:1.15;margin:12px 0 4px}
+.mbar{display:none}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(5,20,24,.55);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+#modal.on{display:flex}
+.mbox{background:var(--bg);color:var(--ink);border-radius:16px;max-width:760px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mact{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+.ficha h2{font-size:26px}
+.ficha h3{margin-top:18px;font-size:16px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.ficha .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.ficha .hero div{border:1px solid var(--line);border-radius:10px;padding:10px}
+.ficha .hero b{display:block;font-family:Manrope,sans-serif;font-size:22px;white-space:nowrap}
+.ficha .hero small{color:var(--mute);font-size:13px}
+.scroll{overflow-x:auto}
+@media(max-width:960px){
+.wrap{grid-template-columns:minmax(0,1fr)}
+.res{position:static}
+body{padding-bottom:76px}
+.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--band);color:#fff;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom,0px));align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.15)}
+.mbar b{font-family:Manrope,sans-serif;font-size:24px;white-space:nowrap;display:block;line-height:1.1}
+.mbar small{opacity:.85;font-size:13px;white-space:nowrap}
+.mbar .btn{background:#fff;color:#0b4c57;border:0}
+}
+@media(max-width:600px){
+.row{grid-template-columns:minmax(0,1fr) 140px}
+.g3,.g2{grid-template-columns:minmax(0,1fr)}
+.steps button{padding:0 12px;font-size:14px}
+.steps button span{display:none}
+.steps button[aria-selected=true] span{display:inline}
+.card{padding:16px}
+.mats thead{display:none}
+.mats tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mats td{border:0;padding:0}
+.mats td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.mats td.n{grid-column:1/-1}
+.mats td.c{text-align:left;align-self:center;font-size:17px}
+.ficha .hero{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.donut circle,.sw input,.sw input::after{transition:none}}
+@media print{
+body{padding:0;background:#fff;color:#000}
+body>*:not(#modal){display:none!important}
+#modal{position:static;display:block!important;background:none;padding:0}
+.mbox{box-shadow:none;padding:0;max-width:none}
+.mact{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hw">
+    <div>
+      <h1>Precificação Clínica</h1>
+      <p>Descubra o preço certo de cada consulta ou procedimento, com impostos, taxas, repasse e lucro calculados sobre o preço final.</p>
+    </div>
+    <div class="acts">
+      <button class="btn" type="button" data-act="exemplo">Carregar exemplo de clínica</button>
+      <button class="btn" type="button" data-act="limpar">Limpar dados</button>
+      <button class="btn pri" type="button" data-act="ficha">Exportar resumo</button>
+    </div>
+  </div>
+  <nav class="steps" role="tablist" aria-label="Passos">
+    <button type="button" role="tab" data-act="step" data-v="1" id="tab1"><b>1</b><span>Estrutura da clínica</span></button>
+    <button type="button" role="tab" data-act="step" data-v="2" id="tab2"><b>2</b><span>Procedimento</span></button>
+    <button type="button" role="tab" data-act="step" data-v="3" id="tab3"><b>3</b><span>Preço e simulações</span></button>
+  </nav>
+</header>
+
+<main class="wrap">
+<section>
+  <!-- PASSO 1 -->
+  <div class="step" data-s="1">
+    <div class="card">
+      <h2>Quanto a clínica gasta por mês, com ou sem paciente?</h2>
+      <p class="sub">Custos fixos: o que você paga mesmo num mês fraco. Fica salvo neste navegador. <span id="saved1" class="ok"></span></p>
+      <div class="fld" style="margin-bottom:10px"><label for="cNome">Nome da clínica (aparece na ficha)</label><input class="txt" id="cNome" data-b="clinic.nome" placeholder="Ex.: Clínica Exemplo"></div>
+      <div id="custos"></div>
+      <button class="btn sm" type="button" data-act="addCusto" style="margin-top:10px">+ Adicionar outro custo</button>
+      <div class="total"><span>Total de custos fixos por mês</span><span class="num" id="totF">R$ 0,00</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Quanto tempo de atendimento a clínica realmente vende?</h2>
+      <p class="sub">É aqui que os custos fixos viram custo por minuto de sala.</p>
+      <div class="g3">
+        <div class="fld"><label for="cSalas">Salas de atendimento <button class="q" type="button" data-tip="Conte só salas onde há atendimento ou procedimento (consultórios, sala de procedimento). Recepção e copa não entram.">?</button></label><div class="unit"><input id="cSalas" type="number" min="0" step="1" inputmode="numeric" data-b="clinic.salas"><span>salas</span></div></div>
+        <div class="fld"><label for="cDias">Dias de atendimento no mês <button class="q" type="button" data-tip="Segunda a sexta dá cerca de 21 a 22 dias. Somando sábados pela manhã, conte cada sábado como meio dia.">?</button></label><div class="unit"><input id="cDias" type="number" min="0" step="1" inputmode="numeric" data-b="clinic.dias"><span>dias</span></div></div>
+        <div class="fld"><label for="cHoras">Horas de agenda por dia <button class="q" type="button" data-tip="Horário em que a sala fica disponível para pacientes. Ex.: das 8h às 18h com 1h de almoço = 9 horas.">?</button></label><div class="unit"><input id="cHoras" type="number" min="0" step="0.5" inputmode="decimal" data-b="clinic.horas"><span>h/dia</span></div></div>
+      </div>
+      <div class="rng">
+        <div class="head"><label for="cOcup" class="lab">De cada 10 horários na agenda, quantos são realmente atendidos? <button class="q" type="button" data-tip="Descontando horários vagos, faltas e cancelamentos em cima da hora. Se a agenda vive cheia mas 2 a 3 pacientes faltam por dia, a ocupação real fica perto de 70%. Ser realista aqui evita preço baixo demais.">?</button></label><span class="val" id="vOcup"></span></div>
+        <input type="range" id="cOcup" min="30" max="100" step="5" data-b="clinic.ocup">
+      </div>
+      <div class="stats">
+        <div class="stat"><small>Horas de sala disponíveis/mês</small><span class="num" id="sDisp"></span></div>
+        <div class="stat"><small>Horas realmente atendidas/mês</small><span class="num" id="sProd"></span></div>
+        <div class="stat"><small>Custo de 1 hora de sala</small><span class="num" id="sHora"></span></div>
+        <div class="stat key"><small>Custo por minuto de sala</small><span class="num" id="sMin"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Impostos e maquininha</h2>
+      <p class="sub">Esses percentuais incidem sobre o preço cobrado, não sobre o custo.</p>
+      <div class="fld"><label>Regime tributário <button class="q" type="button" data-tip="Os percentuais são a alíquota inicial de cada regime. No Simples, a alíquota sobe com o faturamento dos últimos 12 meses: use a alíquota efetiva da sua última guia DAS. Clínica médica fica no Anexo III se a folha (incluindo pró-labore) for 28% ou mais do faturamento (Fator R); senão, Anexo V.">?</button></label>
+        <div class="seg" id="regimes"></div>
+      </div>
+      <div class="fld hide" id="boxCustom" style="margin-top:12px;max-width:240px"><label for="cImp">Alíquota personalizada</label><div class="unit"><input id="cImp" type="number" min="0" max="60" step="0.01" inputmode="decimal" data-b="clinic.impCustom"><span>%</span></div></div>
+      <div class="g2" style="margin-top:14px">
+        <div class="fld"><label for="cCartao">Taxa média da maquininha <button class="q" type="button" data-tip="Taxa média que a operadora desconta das vendas (crédito à vista, débito e parceladas). Está no extrato ou no contrato da maquininha. Por segurança, o preço sugerido considera que o paciente paga no cartão.">?</button></label><div class="unit"><input id="cCartao" type="number" min="0" max="20" step="0.01" inputmode="decimal" data-b="clinic.cartao"><span>%</span></div></div>
+        <div class="fld"><label for="cParc">Acréscimo por parcela extra <button class="q" type="button" data-tip="Quanto a taxa sobe a cada parcela além da primeira, já com a antecipação. Ex.: se 2x custa 4,9% e à vista 3,5%, o acréscimo é 1,4%. O valor padrão é só uma estimativa: confira a tabela da sua operadora.">?</button></label><div class="unit"><input id="cParc" type="number" min="0" max="10" step="0.01" inputmode="decimal" data-b="clinic.parc"><span>%</span></div></div>
+      </div>
+    </div>
+    <div class="nav"><span></span><button class="btn solid" type="button" data-act="step" data-v="2">Próximo: o procedimento</button></div>
+  </div>
+
+  <!-- PASSO 2 -->
+  <div class="step" data-s="2">
+    <div class="card">
+      <h3>Procedimentos salvos</h3>
+      <div class="saved">
+        <select id="selProc" aria-label="Procedimentos salvos"></select>
+        <button class="btn sm" type="button" data-act="salvarProc">Salvar este</button>
+        <button class="btn sm" type="button" data-act="novoProc">Novo</button>
+        <button class="btn sm" type="button" data-act="excluirProc">Excluir</button>
+      </div>
+      <p class="note" id="procMsg" style="margin-top:8px">Os custos da clínica ficam salvos; aqui você guarda cada serviço precificado.</p>
+    </div>
+    <div class="card">
+      <h2>O que você vai precificar?</h2>
+      <div class="g2" style="margin-top:12px">
+        <div class="fld"><label for="pNome">Nome do serviço</label><input class="txt" id="pNome" data-b="proc.nome" placeholder="Ex.: Consulta particular, Ultrassom"></div>
+        <div class="fld"><label for="pTempo">Tempo total de sala <button class="q" type="button" data-tip="Duração do atendimento + preparo e limpeza da sala. Ex.: consulta de 30 min + 10 min de limpeza e prontuário = 40 min.">?</button></label><div class="unit"><input id="pTempo" type="number" min="0" step="5" inputmode="numeric" data-b="proc.tempo"><span>minutos</span></div></div>
+      </div>
+      <div style="margin-top:14px">
+        <label class="sw"><input type="checkbox" id="pRet" data-b="proc.retorno"> Dá direito a retorno gratuito?</label>
+        <div id="boxRet" class="g2" style="margin-top:6px">
+          <div class="fld"><label for="pRetMin">Duração do retorno <button class="q" type="button" data-tip="Tempo de sala que o retorno ocupa, incluindo limpeza. O custo é embutido no preço da primeira consulta.">?</button></label><div class="unit"><input id="pRetMin" type="number" min="0" step="5" inputmode="numeric" data-b="proc.retMin"><span>minutos</span></div></div>
+          <div class="rng" style="margin-top:0"><div class="head"><label for="pRetPct" class="lab">Qual % dos pacientes costuma voltar?</label><span class="val" id="vRet"></span></div><input type="range" id="pRetPct" min="0" max="100" step="5" data-b="proc.retPct"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Materiais e insumos</h2>
+      <p class="sub">Digite como você compra; a calculadora acha o custo por uso. Ex.: caixa com 100 seringas por R$ 95, usa 2 = R$ 1,90.</p>
+      <div class="scroll"><table class="mats"><thead><tr><th>Item</th><th>Custo da caixa/pacote</th><th>Vem na caixa</th><th>Usa no procedimento</th><th style="text-align:right">Custo</th><th></th></tr></thead><tbody id="mats"></tbody></table></div>
+      <button class="btn sm" type="button" data-act="addMat" style="margin-top:10px">+ Adicionar material</button>
+      <div class="total"><span>Total de insumos por atendimento</span><span class="num" id="totIns">R$ 0,00</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Repasse do médico ou executor</h2>
+      <p class="sub">Quanto vai para quem realiza o atendimento.</p>
+      <div class="seg" id="repTipo">
+        <button type="button" data-act="rep" data-v="fixo">Valor fixo (R$)<small>Ex.: R$ 150 por consulta</small></button>
+        <button type="button" data-act="rep" data-v="pct">Percentual (%)<small>Ex.: 40% do valor cobrado</small></button>
+      </div>
+      <div class="fld" style="margin-top:12px;max-width:260px"><label for="pRep">Valor do repasse <button class="q" type="button" data-tip="Se você mesmo atende e é sócio, coloque quanto quer receber pelo seu tempo neste atendimento. Lucro da clínica é outra coisa: ele vem no passo 3.">?</button></label><div class="unit"><span id="uRepA">R$&nbsp;</span><input id="pRep" type="number" min="0" step="0.01" inputmode="decimal" data-b="proc.repVal"><span id="uRepB"></span></div></div>
+    </div>
+    <div class="nav"><button class="btn" type="button" data-act="step" data-v="1">Voltar</button><button class="btn solid" type="button" data-act="step" data-v="3">Ver preço e simulações</button></div>
+  </div>
+
+  <!-- PASSO 3 -->
+  <div class="step" data-s="3">
+    <div class="card">
+      <h2>Quanto a clínica quer lucrar neste serviço?</h2>
+      <p class="sub">Lucro líquido: o que sobra para a clínica depois de pagar tudo, inclusive impostos e repasse.</p>
+      <div class="rng">
+        <div class="head"><label for="mMarg" class="lab">Margem de lucro líquida desejada <button class="q" type="button" data-tip="Percentual do preço que fica como lucro. Margens muito baixas deixam a clínica sem folga para reajustes, inadimplência e investimento. Margens muito altas podem tirar o preço do mercado: compare com a concorrência.">?</button></label><span class="val" id="vMarg"></span></div>
+        <input type="range" id="mMarg" min="0" max="50" step="1" data-b="margem">
+        <div class="band3"><i id="mPin"></i></div>
+        <div class="bandl"><span>Arriscada (até 10%)</span><span>Saudável (15% a 35%)</span><span>Alta</span></div>
+        <p class="note" id="mTxt" style="margin-top:6px"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-act="tab" data-v="comp">Composição do preço</button>
+        <button type="button" role="tab" data-act="tab" data-v="desc">Desconto e parcelamento</button>
+        <button type="button" role="tab" data-act="tab" data-v="conv">Validador de convênio</button>
+      </div>
+
+      <div data-t="comp">
+        <h3>Para onde vai cada real que o paciente paga</h3>
+        <table class="kv" id="compTab"></table>
+        <div class="memo" id="memo"></div>
+      </div>
+
+      <div data-t="desc">
+        <h3>A secretária pode dar esse desconto?</h3>
+        <div class="g2">
+          <div class="fld"><label for="sTab">Preço de tabela <button class="q" type="button" data-tip="Comece pelo preço sugerido arredondado. Se a clínica já cobra outro valor, digite-o aqui para testar o preço real.">?</button></label><div class="money"><span>R$&nbsp;</span><input id="sTab" type="number" min="0" step="1" inputmode="decimal" data-b="sim.tabela"></div><button class="btn sm" type="button" data-act="usarSug" style="margin-top:6px">Usar preço sugerido</button></div>
+          <div class="fld"><label>Forma de pagamento</label><div class="seg" id="modo"><button type="button" data-act="modo" data-v="pix">PIX ou dinheiro</button><button type="button" data-act="modo" data-v="cartao">Cartão</button></div></div>
+        </div>
+        <div class="rng"><div class="head"><label for="sDesc" class="lab">Desconto oferecido</label><span class="val" id="vDesc"></span></div><input type="range" id="sDesc" min="0" max="40" step="1" data-b="sim.desc"></div>
+        <div class="rng" id="boxParc"><div class="head"><label for="sParc" class="lab">Parcelas no cartão</label><span class="val" id="vParc"></span></div><input type="range" id="sParc" min="1" max="12" step="1" data-b="sim.parc"></div>
+        <div id="simOut"></div>
+      </div>
+
+      <div data-t="conv">
+        <h3>Vale a pena atender por este convênio?</h3>
+        <div class="g3">
+          <div class="fld"><label for="vVal">Quanto o plano paga <button class="q" type="button" data-tip="Valor da tabela negociada com a operadora para este procedimento (ex.: CBHPM com deflator ou tabela própria).">?</button></label><div class="money"><span>R$&nbsp;</span><input id="vVal" type="number" min="0" step="0.01" inputmode="decimal" data-b="conv.valor"></div></div>
+          <div class="fld"><label for="vGlosa">Glosa média <button class="q" type="button" data-tip="Percentual que o convênio deixa de pagar por recusa de guia, erro de faturamento ou auditoria. Veja no relatório de faturamento dos últimos 6 meses.">?</button></label><div class="unit"><input id="vGlosa" type="number" min="0" max="100" step="0.5" inputmode="decimal" data-b="conv.glosa"><span>%</span></div></div>
+          <div class="fld"><label for="vQtd">Atendimentos por mês</label><div class="unit"><input id="vQtd" type="number" min="0" step="1" inputmode="numeric" data-b="conv.qtd"><span>/mês</span></div></div>
+        </div>
+        <div id="convOut"></div>
+      </div>
+    </div>
+    <div class="nav"><button class="btn" type="button" data-act="step" data-v="2">Voltar</button><button class="btn solid" type="button" data-act="ficha">Exportar ficha técnica</button></div>
+  </div>
+</section>
+
+<aside class="res" id="resultado" aria-live="polite">
+  <div class="rc">
+    <div class="lbl" id="rNome">Preço ideal sugerido</div>
+    <div class="big" id="rPreco">—</div>
+    <div class="note" id="rRound"></div>
+    <div class="mini">
+      <div><small>Preço mínimo (zero prejuízo)</small><b id="rMin">—</b></div>
+      <div><small>Custo direto do atendimento</small><b id="rCD">—</b></div>
+    </div>
+    <div class="donut"><svg viewBox="0 0 200 200" id="dn" aria-hidden="true"></svg><div class="ctr"><small>Lucro da clínica</small><b id="rLucro">—</b><small id="rLucroP"></small></div></div>
+    <div class="leg" id="leg"></div>
+    <div id="alerts"></div>
+  </div>
+</aside>
+</main>
+
+<div class="mbar"><div><small>Preço sugerido</small><b id="mbP">—</b><small id="mbM"></small></div><button class="btn" type="button" data-act="verRes">Ver detalhes</button></div>
+<div id="tip" role="tooltip"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+
+<script>
+{
+const KEY='precificacao.v1', KP='precificacao.v1.procs';
+const REG={s3:{n:'Simples Anexo III',p:6,s:'a partir de 6%'},s5:{n:'Simples Anexo V',p:15.5,s:'a partir de 15,5%'},lp:{n:'Lucro Presumido',p:14.33,s:'≈ 14,33% com ISS 3%'},custom:{n:'Personalizado',p:null,s:'digite a sua alíquota'}};
+const CUSTOS=[
+ ['alug','Aluguel e condomínio','Inclua IPTU e seguro do imóvel divididos por 12. Ex.: aluguel R$ 5.800 + condomínio R$ 700 = R$ 6.500.'],
+ ['equipe','Equipe (secretária, técnicos) + encargos','Some salários, INSS, FGTS, férias, 13º, vale-transporte e refeição. Peça à contabilidade o custo total da folha, não só o salário em carteira.'],
+ ['util','Água, luz, internet e software','Inclua prontuário eletrônico, agenda online e telefone. Use a média dos últimos 3 meses.'],
+ ['cont','Contabilidade, lixo hospitalar e licenças','Honorários contábeis, coleta de resíduos de saúde, alvarás, vigilância sanitária e registro no conselho, divididos por mês.'],
+ ['out','Outros (marketing, manutenção, depreciação)','Marketing fixo, manutenção e depreciação de aparelhos. Ex.: ultrassom de R$ 120 mil em 5 anos = R$ 2.000 por mês. Não some aqui o seu repasse.']];
+const blank=()=>({step:1,tab:'comp',margem:20,
+ clinic:{nome:'',custos:CUSTOS.map(c=>({id:c[0],v:0})),extra:[],salas:1,dias:22,horas:8,ocup:70,regime:'s3',impCustom:0,cartao:3.5,parc:1.4},
+ proc:{nome:'',tempo:30,retorno:false,retMin:20,retPct:30,mats:[],repTipo:'fixo',repVal:0},
+ sim:{tabela:0,desc:5,modo:'pix',parc:1},conv:{valor:0,glosa:5,qtd:10}});
+const exemplo=()=>({step:1,tab:'comp',margem:20,
+ clinic:{nome:'Clínica Exemplo',custos:[{id:'alug',v:6500},{id:'equipe',v:9800},{id:'util',v:2200},{id:'cont',v:1500},{id:'out',v:1200}],extra:[],salas:3,dias:22,horas:9,ocup:70,regime:'s3',impCustom:0,cartao:3.5,parc:1.4},
+ proc:{nome:'Infiltração articular guiada por ultrassom',tempo:40,retorno:true,retMin:20,retPct:30,repTipo:'fixo',repVal:300,mats:[
+  {n:'Seringa 10 ml',cc:95,qc:100,qu:2},{n:'Agulha 40x12',cc:28,qc:100,qu:2},{n:'Luva estéril (par)',cc:120,qc:50,qu:1},
+  {n:'Capa estéril para transdutor',cc:180,qc:20,qu:1},{n:'Lidocaína 2% frasco 20 ml (em ml)',cc:18,qc:20,qu:5},
+  {n:'Clorexidina alcoólica 1 L (em ml)',cc:32,qc:1000,qu:30},{n:'Gel para ultrassom 5 L (em ml)',cc:45,qc:5000,qu:20},{n:'Gaze estéril (pacote)',cc:55,qc:100,qu:2}]},
+ sim:{tabela:0,desc:5,modo:'pix',parc:1},conv:{valor:280,glosa:5,qtd:15}});
+
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let S, procs=ls.get(KP)||[], isExample=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+const pc=(v,d=1)=>Number.isFinite(v)?(v*100).toLocaleString('pt-BR',{maximumFractionDigits:d})+'%':'—';
+const nf=(v,d=0)=>Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:d}):'—';
+const n=v=>{v=parseFloat(v);return Number.isFinite(v)?v:0};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const roundUp=v=>!Number.isFinite(v)?NaN:v<100?Math.ceil(v/5)*5:v<1000?Math.ceil(v/10)*10:Math.ceil(v/50)*50;
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const setP=(o,p,v)=>{const k=p.split('.');const l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v};
+
+function calc(){
+ const c=S.clinic,p=S.proc;
+ const F=sum(c.custos.map(x=>n(x.v)))+sum(c.extra.map(x=>n(x.v)));
+ const minDisp=n(c.salas)*n(c.dias)*n(c.horas)*60, minProd=minDisp*n(c.ocup)/100;
+ const cpm=minProd>0?F/minProd:0;
+ const tax=(c.regime==='custom'?n(c.impCustom):REG[c.regime].p)/100, card=n(c.cartao)/100;
+ const mats=p.mats.map(m=>n(m.qc)>0?n(m.cc)/n(m.qc)*n(m.qu):0), ins=sum(mats);
+ const sala=n(p.tempo)*cpm, ret=p.retorno?n(p.retMin)*cpm*n(p.retPct)/100:0;
+ const repFixo=p.repTipo==='fixo'?n(p.repVal):0, repPct=p.repTipo==='pct'?n(p.repVal)/100:0;
+ const CD=sala+ret+ins+repFixo, varPct=tax+card+repPct, m=n(S.margem)/100;
+ const den=1-varPct-m, preco=den>0.001?CD/den:NaN, denMin=1-varPct, min=denMin>0.001?CD/denMin:NaN;
+ const comp=[['Custos fixos da sala',sala+ret,'--c1'],['Insumos',ins,'--c2'],['Repasse médico',repFixo+repPct*preco,'--c3'],['Impostos e cartão',(tax+card)*preco,'--c4'],['Lucro líquido da clínica',m*preco,'--c5']];
+ return {F,minDisp,minProd,cpm,tax,card,mats,ins,sala,ret,repFixo,repPct,CD,varPct,m,den,preco,min,comp};
+}
+
+function renderCustos(){
+ const c=S.clinic;
+ $('custos').innerHTML=c.custos.map((x,i)=>{const d=CUSTOS.find(k=>k[0]===x.id);return `<div class="row"><span class="lab">${esc(d[1])} <button class="q" type="button" data-tip="${esc(d[2])}">?</button></span><div class="money"><span>R$&nbsp;</span><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="${esc(d[1])}" id="cf-${x.id}" data-l="custos" data-i="${i}" data-f="v" value="${x.v||''}" placeholder="0"></div></div>`}).join('')+
+ c.extra.map((x,i)=>`<div class="row"><span class="lab" style="gap:8px"><input class="txt" aria-label="Nome do custo" id="ce-n-${i}" data-l="extra" data-i="${i}" data-f="n" value="${esc(x.n)}" placeholder="Nome do custo"><button class="x" type="button" data-act="delCusto" data-i="${i}" aria-label="Remover">×</button></span><div class="money"><span>R$&nbsp;</span><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Valor" id="ce-v-${i}" data-l="extra" data-i="${i}" data-f="v" value="${x.v||''}" placeholder="0"></div></div>`).join('');
+}
+function renderMats(){
+ const m=S.proc.mats;
+ $('mats').innerHTML=m.length?m.map((x,i)=>`<tr>
+ <td class="n" data-l="Item"><input class="txt" id="m-n-${i}" aria-label="Item" data-l="mats" data-i="${i}" data-f="n" value="${esc(x.n)}" placeholder="Ex.: Seringa 10 ml"></td>
+ <td data-l="Custo da caixa"><div class="money"><span>R$&nbsp;</span><input type="number" min="0" step="0.01" inputmode="decimal" id="m-cc-${i}" aria-label="Custo da caixa" data-l="mats" data-i="${i}" data-f="cc" value="${x.cc||''}"></div></td>
+ <td data-l="Vem na caixa"><div class="unit"><input type="number" min="0" step="1" inputmode="decimal" id="m-qc-${i}" aria-label="Quantidade na caixa" data-l="mats" data-i="${i}" data-f="qc" value="${x.qc||''}"><span>un</span></div></td>
+ <td data-l="Usa"><div class="unit"><input type="number" min="0" step="0.5" inputmode="decimal" id="m-qu-${i}" aria-label="Quantidade usada" data-l="mats" data-i="${i}" data-f="qu" value="${x.qu||''}"><span>un</span></div></td>
+ <td class="c" data-l="Custo por uso" id="mc-${i}">—</td>
+ <td><button class="x" type="button" data-act="delMat" data-i="${i}" aria-label="Remover material">×</button></td></tr>`).join(''):`<tr><td colspan="6" class="note" style="padding:14px 4px">Nenhum material. Consulta simples pode não ter; procedimento quase sempre tem.</td></tr>`;
+}
+function renderRegimes(){
+ $('regimes').innerHTML=Object.entries(REG).map(([k,r])=>`<button type="button" data-act="regime" data-v="${k}">${r.n}<small>${r.s}</small></button>`).join('');
+}
+function renderProcs(){
+ $('selProc').innerHTML='<option value="">— escolha um procedimento salvo —</option>'+procs.map((p,i)=>`<option value="${i}">${esc(p.proc.nome||'Sem nome')}</option>`).join('');
+}
+function fill(){
+ document.querySelectorAll('[data-b]').forEach(el=>{const v=getP(S,el.dataset.b);if(el.type==='checkbox')el.checked=!!v;else el.value=(el.type==='number'&&!v)?'':v});
+ renderCustos();renderMats();sync();
+}
+function sync(){
+ document.querySelectorAll('.step').forEach(el=>el.classList.toggle('hide',el.dataset.s!=String(S.step)));
+ document.querySelectorAll('.steps button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==String(S.step)));
+ document.querySelectorAll('[data-t]').forEach(el=>el.classList.toggle('hide',el.dataset.t!==S.tab));
+ document.querySelectorAll('[data-act=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===S.tab));
+ document.querySelectorAll('[data-act=regime]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.clinic.regime));
+ document.querySelectorAll('[data-act=rep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.proc.repTipo));
+ document.querySelectorAll('[data-act=modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.sim.modo));
+ $('boxCustom').classList.toggle('hide',S.clinic.regime!=='custom');
+ $('boxRet').classList.toggle('hide',!S.proc.retorno);
+ $('boxParc').classList.toggle('hide',S.sim.modo!=='cartao');
+ const f=S.proc.repTipo==='fixo';$('uRepA').innerHTML=f?'R$&nbsp;':'';$('uRepB').textContent=f?'':'% do preço';
+ update();
+}
+let saveT;
+function save(){
+ clearTimeout(saveT);saveT=setTimeout(()=>{const ok=ls.set(KEY,S);$('saved1').textContent=ok?'Salvo neste navegador.':'Não foi possível salvar neste navegador.'},300);
+}
+
+function verdictBox(cls,title,txt){return `<div class="alert ${cls}"><div class="verdict ${cls}">${title}</div>${txt}</div>`}
+
+function update(){
+ const r=calc(),c=S.clinic;
+ // passo 1
+ $('totF').textContent=brl(r.F);
+ $('vOcup').textContent=`${n(c.ocup)/10} de 10 (${nf(n(c.ocup))}%)`;
+ $('sDisp').textContent=nf(r.minDisp/60)+' h';$('sProd').textContent=nf(r.minProd/60)+' h';
+ $('sHora').textContent=brl(r.cpm*60);$('sMin').textContent=brl(r.cpm);
+ // passo 2
+ $('vRet').textContent=nf(n(S.proc.retPct))+'%';
+ r.mats.forEach((v,i)=>{const el=$('mc-'+i);if(el)el.textContent=brl(v)});
+ $('totIns').textContent=brl(r.ins);
+ // passo 3
+ const mg=n(S.margem);$('vMarg').textContent=mg+'%';$('mPin').style.left=(mg/50*100)+'%';
+ $('mTxt').innerHTML=mg<10?'<span class="bad">Margem arriscada: qualquer imprevisto (falta, reajuste, glosa) vira prejuízo.</span>':mg<15?'<span class="warn">Margem apertada: pouca folga para inadimplência e investimento.</span>':mg<=35?'<span class="ok">Faixa saudável para a maioria dos serviços de clínica.</span>':'<span class="warn">Margem alta: confira se o preço continua competitivo na sua região.</span>';
+ // resultado
+ const ok=Number.isFinite(r.preco);
+ $('rNome').textContent=S.proc.nome?`Preço ideal sugerido · ${S.proc.nome}`:'Preço ideal sugerido';
+ $('rPreco').textContent=brl(r.preco);
+ $('rRound').textContent=ok?`Arredondado para tabela: ${brl(roundUp(r.preco))}`:'';
+ $('rMin').textContent=brl(r.min);$('rCD').textContent=brl(r.CD);
+ $('rLucro').textContent=ok?brl(r.m*r.preco):'—';$('rLucroP').textContent=ok?pc(r.m)+' do preço':'';
+ $('mbP').textContent=brl(r.preco);$('mbM').textContent=Number.isFinite(r.min)?'Mínimo '+brl(r.min):'';
+ // rosca
+ const tot=ok?sum(r.comp.map(x=>x[1])):0;let off=0;
+ $('dn').innerHTML=`<circle cx="100" cy="100" r="80" pathLength="100" style="stroke:var(--line)"></circle>`+(tot>0?r.comp.map(x=>{const p=x[1]/tot*100;const s=`<circle cx="100" cy="100" r="80" pathLength="100" style="stroke:var(${x[2]})" stroke-dasharray="${p.toFixed(3)} ${(100-p).toFixed(3)}" stroke-dashoffset="${(-off).toFixed(3)}"></circle>`;off+=p;return s}).join(''):'');
+ $('leg').innerHTML=r.comp.map(x=>`<div class="li"><i style="background:var(${x[2]})"></i><span>${x[0]}</span><span class="v">${ok?brl(x[1]):'—'}</span><span class="p">${ok&&tot?pc(x[1]/tot,0):''}</span></div>`).join('');
+ // alertas
+ const al=[];
+ if(r.minProd<=0)al.push(['bad','Preencha salas, dias e horas no passo 1 para calcular o custo da sala.']);
+ if(r.den<=0.001)al.push(['bad',`Impossível precificar: impostos (${pc(r.tax)}) + cartão (${pc(r.card)}) + repasse (${pc(r.repPct)}) + lucro (${pc(r.m)}) somam ${pc(r.varPct+r.m)} do preço. Reduza a margem ou o repasse percentual.`]);
+ else if(r.varPct+r.m>0.8)al.push(['warn',`Atenção: ${pc(r.varPct+r.m)} do preço já está comprometido com percentuais. Pequenas mudanças nos custos mexem muito no preço.`]);
+ if(n(S.proc.tempo)<=0)al.push(['warn','Informe o tempo de sala do procedimento (passo 2).']);
+ if(r.F>0&&n(c.ocup)>=95)al.push(['warn','Ocupação acima de 95% é rara na prática. Se for otimista, o preço sai baixo.']);
+ $('alerts').innerHTML=al.map(a=>`<div class="alert ${a[0]}">${a[1]}</div>`).join('');
+ // composição
+ $('compTab').innerHTML=`<tr><td>Custo da sala (${nf(n(S.proc.tempo))} min × ${brl(r.cpm)})</td><td>${brl(r.sala)}</td></tr>`+
+ (S.proc.retorno?`<tr><td>Retorno embutido (${nf(n(S.proc.retMin))} min × ${nf(n(S.proc.retPct))}% dos pacientes)</td><td>${brl(r.ret)}</td></tr>`:'')+
+ `<tr><td>Insumos</td><td>${brl(r.ins)}</td></tr><tr><td>Repasse ${r.repFixo?'fixo':pc(r.repPct)+' do preço'}</td><td>${ok?brl(r.repFixo+r.repPct*r.preco):'—'}</td></tr>`+
+ `<tr><td>Impostos (${pc(r.tax,2)} do preço)</td><td>${ok?brl(r.tax*r.preco):'—'}</td></tr><tr><td>Taxa da maquininha (${pc(r.card,2)} do preço)</td><td>${ok?brl(r.card*r.preco):'—'}</td></tr>`+
+ `<tr><td class="ok">Lucro líquido da clínica (${pc(r.m)})</td><td class="ok">${ok?brl(r.m*r.preco):'—'}</td></tr><tr class="t"><td>Preço sugerido</td><td>${brl(r.preco)}</td></tr>`;
+ $('memo').innerHTML=`<p><b>Memória de cálculo (markup divisor)</b></p><p>Custos diretos = sala ${brl(r.sala+r.ret)} + insumos ${brl(r.ins)} + repasse fixo ${brl(r.repFixo)} = <b>${brl(r.CD)}</b></p><p>Divisor = 1 − (${pc(r.tax,2)} impostos + ${pc(r.card,2)} cartão + ${pc(r.repPct)} repasse + ${pc(r.m)} lucro) = <b>${nf(r.den,4)}</b></p><p>Preço = ${brl(r.CD)} ÷ ${nf(r.den,4)} = <b>${brl(r.preco)}</b></p><p class="note">Somar percentuais ao custo (custo + 30%) dá um preço menor e a clínica perde dinheiro, porque impostos e taxas são cobrados sobre o preço final.</p>`;
+ simUpdate(r);convUpdate(r);
+}
+
+function simUpdate(r){
+ const sim=S.sim, P=n(sim.tabela)>0?n(sim.tabela):roundUp(r.preco);
+ $('sTab').placeholder=Number.isFinite(P)?nf(P,2):'0';
+ $('vDesc').textContent=nf(n(sim.desc))+'%';const np=Math.max(1,n(sim.parc));$('vParc').textContent=np===1?'À vista':np+'x';
+ if(!Number.isFinite(P)||P<=0){$('simOut').innerHTML='<p class="note">Complete os passos 1 e 2 para simular.</p>';return}
+ const fee=sim.modo==='pix'?0:r.card+(np-1)*n(S.clinic.parc)/100, d=n(sim.desc)/100, R=P*(1-d);
+ const imp=r.tax*R, tx=fee*R, rep=r.repFixo+r.repPct*R, cust=r.sala+r.ret+r.ins, lucro=R-imp-tx-rep-cust, mg=R>0?lucro/R:0;
+ const k=1-r.tax-fee-r.repPct, dmax=k>0?1-r.CD/(k*P):NaN, dMeta=(k-r.m)>0?1-r.CD/((k-r.m)*P):NaN;
+ const cls=lucro<0?'bad':mg<r.m-0.0005?'warn':'ok';
+ const title=lucro<0?`Prejuízo de ${brl(-lucro)}`:`Sobra ${brl(lucro)} de lucro`;
+ const txt=lucro<0?'Esse desconto não cobre os custos. Não ofereça nessa condição.':mg<r.m-0.0005?`Margem de ${pc(mg)}, abaixo da meta de ${pc(r.m)}. Ainda sem prejuízo.`:`Margem de ${pc(mg)}, dentro da meta de ${pc(r.m)}.`;
+ $('simOut').innerHTML=verdictBox(cls,title,txt)+`<table class="kv" style="margin-top:12px">
+ <tr><td>Paciente paga ${sim.modo==='cartao'&&np>1?`(${np}x de ${brl(R/np)})`:''}</td><td>${brl(R)}</td></tr>
+ <tr><td>Impostos</td><td>− ${brl(imp)}</td></tr><tr><td>Taxa ${sim.modo==='pix'?'(PIX sem taxa)':`do cartão (${pc(fee,2)})`}</td><td>− ${brl(tx)}</td></tr>
+ <tr><td>Repasse médico</td><td>− ${brl(rep)}</td></tr><tr><td>Sala e insumos</td><td>− ${brl(cust)}</td></tr>
+ <tr class="t"><td>Lucro líquido</td><td class="${cls}">${brl(lucro)}</td></tr></table>
+ <div class="stats"><div class="stat"><small>Desconto máximo mantendo a meta</small><span class="num">${Number.isFinite(dMeta)?(dMeta<0?'nenhum':pc(dMeta)):'—'}</span></div><div class="stat"><small>Desconto máximo sem prejuízo</small><span class="num">${Number.isFinite(dmax)?(dmax<0?'nenhum':pc(dmax)):'—'}</span></div></div>
+ ${r.repFixo&&d>0?'<p class="note" style="margin-top:10px">Como o repasse é fixo, todo o desconto sai do lucro da clínica.</p>':''}`;
+}
+function convUpdate(r){
+ const v=S.conv, V=n(v.valor), g=n(v.glosa)/100, q=n(v.qtd);
+ if(V<=0||!(r.CD>0)){$('convOut').innerHTML='<p class="note" style="margin-top:12px">Digite quanto o plano paga para ver se o atendimento cobre os custos.</p>';return}
+ const rec=V*(1-g), imp=r.tax*V, rep=r.repPct*rec, lucro=rec-imp-rep-r.CD, mg=lucro/V, k=(1-g)*(1-r.repPct)-r.tax, vmin=k>0?r.CD/k:NaN, vmeta=(k-r.m)>0?r.CD/(k-r.m):NaN;
+ const cls=lucro<0?'bad':mg<r.m?'warn':'ok';
+ $('convOut').innerHTML=verdictBox(cls,lucro<0?`Perde ${brl(-lucro)} por atendimento`:`Ganha ${brl(lucro)} por atendimento`,
+ (lucro<0?`Atendendo ${nf(q)} pacientes por mês, a clínica perde cerca de ${brl(-lucro*q)} no mês. Renegocie ou limite a agenda deste convênio.`:`Margem de ${pc(mg)} sobre o valor faturado${mg<r.m?`, abaixo da meta de ${pc(r.m)}`:''}. Com ${nf(q)} atendimentos/mês: cerca de ${brl(lucro*q)}.`))+
+ `<table class="kv" style="margin-top:12px"><tr><td>Valor faturado</td><td>${brl(V)}</td></tr><tr><td>Glosa (${pc(g)})</td><td>− ${brl(V-rec)}</td></tr><tr><td>Impostos sobre o faturado</td><td>− ${brl(imp)}</td></tr><tr><td>Repasse médico</td><td>− ${brl(rep+r.repFixo)}</td></tr><tr><td>Sala e insumos</td><td>− ${brl(r.sala+r.ret+r.ins)}</td></tr><tr class="t"><td>Resultado por atendimento</td><td class="${cls}">${brl(lucro)}</td></tr></table>
+ <div class="stats"><div class="stat"><small>Mínimo que o plano deve pagar (empate)</small><span class="num">${brl(vmin)}</span></div><div class="stat"><small>Para atingir a meta de ${pc(r.m)}</small><span class="num">${brl(vmeta)}</span></div><div class="stat"><small>Preço particular sugerido</small><span class="num">${brl(r.preco)}</span></div></div>
+ <p class="note" style="margin-top:10px">Usa os mesmos custos e repasse do passo 2. Não inclui o custo financeiro do prazo de pagamento do convênio (normalmente 30 a 60 dias).</p>`;
+}
+
+function ficha(){
+ const r=calc(),c=S.clinic,p=S.proc,hoje=new Date().toLocaleDateString('pt-BR');
+ const rows=p.mats.map((m,i)=>`<tr><td>${esc(m.n||'Item')}</td><td>${nf(n(m.qu),2)} de ${nf(n(m.qc),2)} (${brl(n(m.cc))})</td><td>${brl(r.mats[i])}</td></tr>`).join('');
+ return `<div class="ficha"><p class="note">${esc(c.nome||'Clínica')} · Ficha técnica de precificação · ${hoje}</p><h2>${esc(p.nome||'Procedimento sem nome')}</h2>
+ <div class="hero"><div><small>Preço ideal sugerido</small><b>${brl(r.preco)}</b><small>Tabela: ${brl(roundUp(r.preco))}</small></div><div><small>Preço mínimo (zero prejuízo)</small><b>${brl(r.min)}</b></div><div><small>Lucro líquido da clínica</small><b>${Number.isFinite(r.preco)?brl(r.m*r.preco):'—'}</b><small>${pc(r.m)} do preço</small></div></div>
+ <h3>Composição do preço</h3><table class="kv">${r.comp.map(x=>`<tr><td>${x[0]}</td><td>${brl(x[1])}</td></tr>`).join('')}<tr class="t"><td>Total</td><td>${brl(r.preco)}</td></tr></table>
+ <h3>Insumos por atendimento</h3>${rows?`<div class="scroll"><table class="kv">${rows}<tr class="t"><td>Total</td><td></td><td>${brl(r.ins)}</td></tr></table></div>`:'<p class="note">Sem insumos.</p>'}
+ <h3>Premissas</h3><table class="kv">
+ <tr><td>Custos fixos mensais</td><td>${brl(r.F)}</td></tr><tr><td>Capacidade</td><td>${nf(n(c.salas))} sala(s) · ${nf(n(c.dias))} dias · ${nf(n(c.horas),1)} h/dia</td></tr>
+ <tr><td>Ocupação real</td><td>${nf(n(c.ocup))}%</td></tr><tr><td>Custo por minuto de sala</td><td>${brl(r.cpm)}</td></tr>
+ <tr><td>Tempo de sala</td><td>${nf(n(p.tempo))} min${p.retorno?` + retorno ${nf(n(p.retMin))} min (${nf(n(p.retPct))}% voltam)`:''}</td></tr>
+ <tr><td>Regime tributário</td><td>${REG[c.regime].n} · ${pc(r.tax,2)}</td></tr><tr><td>Taxa média do cartão</td><td>${pc(r.card,2)}</td></tr>
+ <tr><td>Repasse</td><td>${p.repTipo==='fixo'?brl(r.repFixo)+' fixo':pc(r.repPct)+' do preço'}</td></tr><tr><td>Margem de lucro líquida</td><td>${pc(r.m)}</td></tr></table>
+ <p class="note" style="margin-top:12px">Preço = custos diretos ${brl(r.CD)} ÷ (1 − ${pc(r.varPct+r.m,2)}) = ${brl(r.preco)}. Valores estimados a partir das premissas acima; confirme alíquotas com a contabilidade.</p></div>`;
+}
+function fichaTxt(){
+ const r=calc(),p=S.proc;
+ return `${S.clinic.nome||'Clínica'} - Ficha de precificação (${new Date().toLocaleDateString('pt-BR')})\n${p.nome||'Procedimento'}\nPreço sugerido: ${brl(r.preco)} (tabela ${brl(roundUp(r.preco))})\nPreço mínimo: ${brl(r.min)}\n`+r.comp.map(x=>`- ${x[0]}: ${brl(x[1])}`).join('\n')+`\nCusto por minuto de sala: ${brl(r.cpm)} | Margem: ${pc(r.m)}`;
+}
+function modal(html){$('mbox').innerHTML=html;$('modal').classList.add('on');$('mbox').querySelector('button')?.focus()}
+function closeM(){$('modal').classList.remove('on')}
+
+// tooltips
+const tip=$('tip');let tipFor=null;
+function showTip(b){tip.textContent=b.dataset.tip;tip.style.display='block';const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+ tip.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';tip.style.top=(r.bottom+8+h>innerHeight?r.top-h-8:r.bottom+8)+'px';tipFor=b}
+function hideTip(){tip.style.display='none';tipFor=null}
+document.addEventListener('mouseover',e=>{const b=e.target.closest('.q');if(b)showTip(b)});
+document.addEventListener('mouseout',e=>{if(e.target.closest('.q'))hideTip()});
+document.addEventListener('focusin',e=>{const b=e.target.closest('.q');if(b)showTip(b);else if(tipFor)hideTip()});
+addEventListener('scroll',hideTip,{passive:true});
+
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.b){setP(S,t.dataset.b,t.type==='checkbox'?t.checked:t.type==='number'||t.type==='range'?n(t.value):t.value);if(t.dataset.b==='proc.retorno')return sync(),save()}
+ else if(t.dataset.l){const arr=t.dataset.l==='custos'?S.clinic.custos:t.dataset.l==='extra'?S.clinic.extra:S.proc.mats;const f=t.dataset.f;arr[+t.dataset.i][f]=f==='n'?t.value:n(t.value)}
+ else return;
+ update();save();
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='selProc'&&e.target.value!==''){const p=procs[+e.target.value];if(p){S.proc=JSON.parse(JSON.stringify(p.proc));S.margem=p.margem;fill();save();$('procMsg').textContent='Procedimento carregado.'}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();hideTip()}});
+$('modal').addEventListener('click',e=>{if(e.target.id==="modal")closeM()});
+document.addEventListener('click',e=>{
+ const q=e.target.closest('.q');if(q){e.preventDefault();tipFor===q?hideTip():showTip(q);return}
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
+ if(a==='step'){S.step=+v;sync();save();scrollTo({top:0,behavior:'smooth'})}
+ else if(a==='tab'){S.tab=v;sync()}
+ else if(a==='regime'){S.clinic.regime=v;sync();save()}
+ else if(a==='rep'){S.proc.repTipo=v;sync();save()}
+ else if(a==='modo'){S.sim.modo=v;sync();save()}
+ else if(a==='addCusto'){S.clinic.extra.push({n:'',v:0});renderCustos();update();save();$('ce-n-'+(S.clinic.extra.length-1))?.focus()}
+ else if(a==='delCusto'){S.clinic.extra.splice(+b.dataset.i,1);renderCustos();update();save()}
+ else if(a==='addMat'){S.proc.mats.push({n:'',cc:0,qc:0,qu:1});renderMats();update();save();$('m-n-'+(S.proc.mats.length-1))?.focus()}
+ else if(a==='delMat'){S.proc.mats.splice(+b.dataset.i,1);renderMats();update();save()}
+ else if(a==='usarSug'){S.sim.tabela=0;$('sTab').value='';update();save()}
+ else if(a==='verRes'){$('resultado').scrollIntoView({behavior:'smooth'})}
+ else if(a==='exemplo'){const st=S.step;S=exemplo();S.step=st;fill();save();$('procMsg').textContent='Exemplo carregado: valores fictícios para demonstração.'}
+ else if(a==='limpar'){modal(`<h2>Limpar todos os dados?</h2><p>Os custos da clínica e o procedimento atual serão apagados deste navegador. Os procedimentos salvos continuam na lista.</p><div class="mact"><button class="btn" type="button" data-act="fechar">Cancelar</button><button class="btn danger" type="button" data-act="limparOk">Limpar tudo</button></div>`)}
+ else if(a==='limparOk'){S=blank();fill();save();closeM()}
+ else if(a==="fechar"){closeM()}
+ else if(a==='ficha'){modal(ficha()+`<div class="mact"><button class="btn" type="button" data-act="fechar">Fechar</button><button class="btn" type="button" data-act="copiar">Copiar resumo</button><button class="btn solid" type="button" data-act="imprimir">Imprimir ou salvar PDF</button></div><p class="note" id="fMsg" style="text-align:right;margin-top:8px"></p>`)}
+ else if(a==='imprimir'){try{window.print()}catch(err){}$('fMsg').textContent='Se a janela de impressão não abrir, abra esta calculadora direto no navegador ou use "Copiar resumo".'}
+ else if(a==='copiar'){navigator.clipboard?.writeText(fichaTxt()).then(()=>$('fMsg').textContent='Resumo copiado.',()=>$('fMsg').textContent='Não foi possível copiar aqui.')}
+ else if(a==='salvarProc'){if(!S.proc.nome){$('procMsg').textContent='Dê um nome ao serviço antes de salvar.';$('pNome').focus();return}
+  const i=procs.findIndex(p=>p.proc.nome===S.proc.nome),item={proc:JSON.parse(JSON.stringify(S.proc)),margem:S.margem};if(i>=0)procs[i]=item;else procs.push(item);
+  ls.set(KP,procs);renderProcs();$('selProc').value=String(i>=0?i:procs.length-1);$('procMsg').textContent=`"${S.proc.nome}" salvo.`}
+ else if(a==='novoProc'){S.proc=blank().proc;fill();save();$('selProc').value='';$('procMsg').textContent='Novo procedimento. Os custos da clínica foram mantidos.';$('pNome').focus()}
+ else if(a==='excluirProc'){const i=$('selProc').value;if(i===''){$('procMsg').textContent='Escolha um procedimento salvo para excluir.';return}const nm=procs[+i].proc.nome;procs.splice(+i,1);ls.set(KP,procs);renderProcs();$('procMsg').textContent=`"${nm}" excluído.`}
+});
+
+function start(d){
+ const saved=d&&d.clinic?d:ls.get(KEY);
+ S=saved&&saved.clinic?Object.assign(blank(),saved):exemplo();
+ isExample=!(saved&&saved.clinic);
+ renderRegimes();renderProcs();fill();
+ if(isExample)$('procMsg').textContent='Exemplo carregado: valores fictícios para demonstração. Edite ou clique em "Limpar dados".';
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
