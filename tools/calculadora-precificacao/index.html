@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Precificação Clínica</title>
-<meta name="claude:search" content="Calculadora de precificação para clínicas médicas e consultórios. Em três passos o usuário informa custos fixos, capacidade da agenda, impostos, insumos e repasse, e recebe o preço sugerido pelo método do markup divisor, o preço mínimo sem prejuízo e um gráfico de rosca da composição do preço. Inclui simulador de desconto no PIX e parcelamento, validador de convênio com glosa e ficha técnica para impressão. Visual clínico branco e azul-petróleo.">
+<meta name="claude:search" content="Calculadora de precificação para clínicas médicas e consultórios. Em três passos o usuário informa custos fixos, capacidade da agenda, impostos, insumos e repasse, e recebe o preço sugerido pelo método do markup divisor, o preço mínimo sem prejuízo e um gráfico de rosca da composição do preço. Calcula a alíquota efetiva do Simples Nacional com Fator R ou do Lucro Presumido, pondera as taxas pelo mix de pagamento e traz checklist de validação com a contabilidade. Inclui simulador de desconto, PIX, débito e parcelamento, validador de convênio com glosa e prazo de recebimento, e ficha técnica para impressão. Visual clínico branco e azul-petróleo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -64,6 +64,12 @@ button,input,select{font:inherit;color:inherit}
 .total .num{font-size:24px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--em);flex:none;cursor:pointer}
+.chk small{display:block;color:var(--mute);font-size:13px}
+.ta{width:100%;min-height:280px;border:1px solid var(--line);border-radius:10px;padding:12px;font:15px/1.5 Inter,sans-serif;background:var(--panel);color:var(--ink);resize:vertical}
+.memo table{width:100%;border-collapse:collapse}.memo td{padding:3px 0}.memo td:last-child{text-align:right;white-space:nowrap}
 .fld label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:15px;margin-bottom:6px}
 .q{width:22px;height:22px;flex:none;border-radius:50%;border:1px solid var(--pet);background:transparent;color:var(--pet);font-size:13px;font-weight:700;cursor:help;padding:0;line-height:1;position:relative}
 .q::after{content:"";position:absolute;inset:-11px}
@@ -148,6 +154,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pet);cursor:pointer;
 .ficha .hero small{color:var(--mute);font-size:13px}
 .scroll{overflow-x:auto}
 @media(max-width:960px){
+.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wrap{grid-template-columns:minmax(0,1fr)}
 .res{position:static}
 body{padding-bottom:76px}
@@ -235,16 +242,57 @@ body>*:not(#modal){display:none!important}
     </div>
 
     <div class="card">
-      <h2>Impostos e maquininha</h2>
-      <p class="sub">Esses percentuais incidem sobre o preço cobrado, não sobre o custo.</p>
-      <div class="fld"><label>Regime tributário <button class="q" type="button" data-tip="Os percentuais são a alíquota inicial de cada regime. No Simples, a alíquota sobe com o faturamento dos últimos 12 meses: use a alíquota efetiva da sua última guia DAS. Clínica médica fica no Anexo III se a folha (incluindo pró-labore) for 28% ou mais do faturamento (Fator R); senão, Anexo V.">?</button></label>
+      <h2>Impostos</h2>
+      <p class="sub">Incidem sobre o preço cobrado, não sobre o custo. A calculadora acha a alíquota efetiva a partir do seu faturamento.</p>
+      <div class="fld"><label>Regime tributário <button class="q" type="button" data-tip="Simples Nacional: a alíquota efetiva é calculada pela tabela da LC 123/2006 a partir do faturamento dos últimos 12 meses. Lucro Presumido: soma IRPJ, CSLL, PIS, COFINS e ISS. Personalizado: digite a alíquota que a contabilidade informar.">?</button></label>
         <div class="seg" id="regimes"></div>
       </div>
-      <div class="fld hide" id="boxCustom" style="margin-top:12px;max-width:240px"><label for="cImp">Alíquota personalizada</label><div class="unit"><input id="cImp" type="number" min="0" max="60" step="0.01" inputmode="decimal" data-b="clinic.impCustom"><span>%</span></div></div>
-      <div class="g2" style="margin-top:14px">
-        <div class="fld"><label for="cCartao">Taxa média da maquininha <button class="q" type="button" data-tip="Taxa média que a operadora desconta das vendas (crédito à vista, débito e parceladas). Está no extrato ou no contrato da maquininha. Por segurança, o preço sugerido considera que o paciente paga no cartão.">?</button></label><div class="unit"><input id="cCartao" type="number" min="0" max="20" step="0.01" inputmode="decimal" data-b="clinic.cartao"><span>%</span></div></div>
-        <div class="fld"><label for="cParc">Acréscimo por parcela extra <button class="q" type="button" data-tip="Quanto a taxa sobe a cada parcela além da primeira, já com a antecipação. Ex.: se 2x custa 4,9% e à vista 3,5%, o acréscimo é 1,4%. O valor padrão é só uma estimativa: confira a tabela da sua operadora.">?</button></label><div class="unit"><input id="cParc" type="number" min="0" max="10" step="0.01" inputmode="decimal" data-b="clinic.parc"><span>%</span></div></div>
+      <div class="g2" id="boxFat" style="margin-top:14px">
+        <div class="fld"><label for="cRbt">Faturamento bruto dos últimos 12 meses <button class="q" type="button" data-tip="Soma das notas emitidas nos últimos 12 meses (RBT12). Está no extrato do Simples (PGDAS-D) ou no relatório da contabilidade. Clínica nova: use a projeção mensal × 12.">?</button></label><div class="money"><span>R$&nbsp;</span><input id="cRbt" type="number" min="0" step="1000" inputmode="decimal" data-b="clinic.rbt12"></div></div>
+        <div class="fld" id="boxFolha"><label for="cFolha">Folha dos últimos 12 meses <button class="q" type="button" data-tip="Salários + pró-labore + 13º + férias + FGTS + INSS patronal pagos nos últimos 12 meses. É a base do Fator R. Distribuição de lucros não entra.">?</button></label><div class="money"><span>R$&nbsp;</span><input id="cFolha" type="number" min="0" step="1000" inputmode="decimal" data-b="clinic.folha12"></div></div>
       </div>
+      <div class="fld" id="boxSimples" style="margin-top:12px"><label>Anexo do Simples <button class="q" type="button" data-tip="Atividade médica fica no Anexo III quando a folha dos últimos 12 meses é 28% ou mais do faturamento (Fator R). Abaixo disso, vai para o Anexo V, bem mais caro. Use Automático, a menos que a contabilidade diga outra coisa.">?</button></label>
+        <div class="seg" id="anexo"><button type="button" data-act="anexo" data-v="auto">Automático<small>pelo Fator R</small></button><button type="button" data-act="anexo" data-v="3">Anexo III<small>forçar</small></button><button type="button" data-act="anexo" data-v="5">Anexo V<small>forçar</small></button></div>
+      </div>
+      <div class="g2" id="boxLP" style="margin-top:12px">
+        <div class="fld"><label for="cIss">ISS do município <button class="q" type="button" data-tip="Varia de 2% a 5% conforme o município e o serviço. Confira na nota fiscal ou com a contabilidade.">?</button></label><div class="unit"><input id="cIss" type="number" min="0" max="5" step="0.01" inputmode="decimal" data-b="clinic.iss"><span>%</span></div></div>
+        <div class="fld" style="align-self:end"><label class="sw" for="cEquip"><input type="checkbox" id="cEquip" data-b="clinic.equip"> Equiparação hospitalar <button class="q" type="button" data-tip="Reduz a presunção do IRPJ de 32% para 8% e da CSLL de 32% para 12% (Lei 9.249/1995). Exige sociedade empresária e as normas da Anvisa, e só vale para procedimentos de natureza hospitalar, não para consultas. Confirme com a contabilidade antes de ligar.">?</button></label></div>
+      </div>
+      <div class="fld hide" id="boxCustom" style="margin-top:12px;max-width:240px"><label for="cImp">Alíquota personalizada</label><div class="unit"><input id="cImp" type="number" min="0" max="60" step="0.01" inputmode="decimal" data-b="clinic.impCustom"><span>%</span></div></div>
+      <div class="memo" id="taxMemo"></div>
+    </div>
+
+    <div class="card">
+      <h2>Como os pacientes pagam?</h2>
+      <p class="sub">Cada forma de pagamento tem uma taxa. O preço usa a média ponderada pelo mix real da clínica.</p>
+      <div class="fld"><label>De cada 100 pacientes particulares, quantos pagam com <button class="q" type="button" data-tip="Puxe do relatório da maquininha e do extrato dos últimos 3 meses. Se ainda não sabe, use o pior caso, abaixo.">?</button></label></div>
+      <div class="g4">
+        <div class="fld"><label for="xPix">PIX ou dinheiro</label><div class="unit"><input id="xPix" type="number" min="0" max="100" step="1" inputmode="numeric" data-b="clinic.mix.pix"><span>%</span></div></div>
+        <div class="fld"><label for="xDeb">Débito</label><div class="unit"><input id="xDeb" type="number" min="0" max="100" step="1" inputmode="numeric" data-b="clinic.mix.deb"><span>%</span></div></div>
+        <div class="fld"><label for="xCred">Crédito à vista</label><div class="unit"><input id="xCred" type="number" min="0" max="100" step="1" inputmode="numeric" data-b="clinic.mix.cred"><span>%</span></div></div>
+        <div class="fld"><label for="xParc">Crédito parcelado</label><div class="unit"><input id="xParc" type="number" min="0" max="100" step="1" inputmode="numeric" data-b="clinic.mix.parc"><span>%</span></div></div>
+      </div>
+      <p class="note" id="mixSum" style="margin-top:6px"></p>
+      <div class="g4" style="margin-top:8px">
+        <div class="fld"><label for="cDeb">Taxa no débito <button class="q" type="button" data-tip="Está no contrato ou no extrato da maquininha.">?</button></label><div class="unit"><input id="cDeb" type="number" min="0" max="10" step="0.01" inputmode="decimal" data-b="clinic.deb"><span>%</span></div></div>
+        <div class="fld"><label for="cCartao">Crédito à vista <button class="q" type="button" data-tip="Taxa do crédito em 1x, já com a antecipação se você recebe em D+1.">?</button></label><div class="unit"><input id="cCartao" type="number" min="0" max="20" step="0.01" inputmode="decimal" data-b="clinic.cartao"><span>%</span></div></div>
+        <div class="fld"><label for="cParc">Acréscimo por parcela <button class="q" type="button" data-tip="Quanto a taxa sobe a cada parcela além da primeira, com antecipação. Ex.: 2x custa 4,9% e 1x custa 3,5%: acréscimo de 1,4%. O padrão é uma estimativa: confira a tabela da sua operadora.">?</button></label><div class="unit"><input id="cParc" type="number" min="0" max="10" step="0.01" inputmode="decimal" data-b="clinic.parc"><span>%</span></div></div>
+        <div class="fld"><label for="cNParc">Parcelas, em média</label><div class="unit"><input id="cNParc" type="number" min="1" max="12" step="1" inputmode="numeric" data-b="clinic.nParc"><span>x</span></div></div>
+      </div>
+      <div class="fld" style="margin-top:14px"><label>Taxa usada no preço sugerido</label>
+        <div class="seg"><button type="button" data-act="modoTaxa" data-v="mix">Mix real<small id="txMix"></small></button><button type="button" data-act="modoTaxa" data-v="pior">Pior caso<small id="txPior"></small></button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Validar com a contabilidade</h2>
+      <p class="sub">A calculadora é tão boa quanto os números que entram nela. Marque cada item depois de conferir; a ficha técnica mostra o status.</p>
+      <div id="checks"></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="fld"><label for="cValData">Conferido em</label><input class="txt" type="date" id="cValData" data-b="clinic.valData"></div>
+        <div class="fld"><label for="cValQuem">Conferido por</label><input class="txt" id="cValQuem" data-b="clinic.valQuem" placeholder="Ex.: escritório contábil"></div>
+      </div>
+      <button class="btn sm" type="button" data-act="msgCont" style="margin-top:12px">Gerar mensagem para a contabilidade</button>
     </div>
     <div class="nav"><span></span><button class="btn solid" type="button" data-act="step" data-v="2">Próximo: o procedimento</button></div>
   </div>
@@ -327,7 +375,7 @@ body>*:not(#modal){display:none!important}
         <h3>A secretária pode dar esse desconto?</h3>
         <div class="g2">
           <div class="fld"><label for="sTab">Preço de tabela <button class="q" type="button" data-tip="Comece pelo preço sugerido arredondado. Se a clínica já cobra outro valor, digite-o aqui para testar o preço real.">?</button></label><div class="money"><span>R$&nbsp;</span><input id="sTab" type="number" min="0" step="1" inputmode="decimal" data-b="sim.tabela"></div><button class="btn sm" type="button" data-act="usarSug" style="margin-top:6px">Usar preço sugerido</button></div>
-          <div class="fld"><label>Forma de pagamento</label><div class="seg" id="modo"><button type="button" data-act="modo" data-v="pix">PIX ou dinheiro</button><button type="button" data-act="modo" data-v="cartao">Cartão</button></div></div>
+          <div class="fld"><label>Forma de pagamento</label><div class="seg" id="modo"><button type="button" data-act="modo" data-v="pix">PIX ou dinheiro</button><button type="button" data-act="modo" data-v="debito">Débito</button><button type="button" data-act="modo" data-v="cartao">Crédito</button></div></div>
         </div>
         <div class="rng"><div class="head"><label for="sDesc" class="lab">Desconto oferecido</label><span class="val" id="vDesc"></span></div><input type="range" id="sDesc" min="0" max="40" step="1" data-b="sim.desc"></div>
         <div class="rng" id="boxParc"><div class="head"><label for="sParc" class="lab">Parcelas no cartão</label><span class="val" id="vParc"></span></div><input type="range" id="sParc" min="1" max="12" step="1" data-b="sim.parc"></div>
@@ -340,6 +388,10 @@ body>*:not(#modal){display:none!important}
           <div class="fld"><label for="vVal">Quanto o plano paga <button class="q" type="button" data-tip="Valor da tabela negociada com a operadora para este procedimento (ex.: CBHPM com deflator ou tabela própria).">?</button></label><div class="money"><span>R$&nbsp;</span><input id="vVal" type="number" min="0" step="0.01" inputmode="decimal" data-b="conv.valor"></div></div>
           <div class="fld"><label for="vGlosa">Glosa média <button class="q" type="button" data-tip="Percentual que o convênio deixa de pagar por recusa de guia, erro de faturamento ou auditoria. Veja no relatório de faturamento dos últimos 6 meses.">?</button></label><div class="unit"><input id="vGlosa" type="number" min="0" max="100" step="0.5" inputmode="decimal" data-b="conv.glosa"><span>%</span></div></div>
           <div class="fld"><label for="vQtd">Atendimentos por mês</label><div class="unit"><input id="vQtd" type="number" min="0" step="1" inputmode="numeric" data-b="conv.qtd"><span>/mês</span></div></div>
+        </div>
+        <div class="g2" style="margin-top:12px">
+          <div class="fld"><label for="vPrazo">Prazo de recebimento <button class="q" type="button" data-tip="Dias entre o atendimento e o dinheiro na conta. Convênios costumam pagar entre 30 e 90 dias após o faturamento; confira no contrato.">?</button></label><div class="unit"><input id="vPrazo" type="number" min="0" max="365" step="5" inputmode="numeric" data-b="conv.prazo"><span>dias</span></div></div>
+          <div class="fld"><label for="vJuros">Custo do dinheiro ao mês <button class="q" type="button" data-tip="Quanto o dinheiro parado custa: o rendimento que você deixa de ter (ex.: CDI) ou os juros do capital de giro, se a clínica usa crédito para cobrir o prazo.">?</button></label><div class="unit"><input id="vJuros" type="number" min="0" max="10" step="0.1" inputmode="decimal" data-b="conv.juros"><span>% a.m.</span></div></div>
         </div>
         <div id="convOut"></div>
       </div>
@@ -371,7 +423,17 @@ body>*:not(#modal){display:none!important}
 <script>
 {
 const KEY='precificacao.v1', KP='precificacao.v1.procs';
-const REG={s3:{n:'Simples Anexo III',p:6,s:'a partir de 6%'},s5:{n:'Simples Anexo V',p:15.5,s:'a partir de 15,5%'},lp:{n:'Lucro Presumido',p:14.33,s:'≈ 14,33% com ISS 3%'},custom:{n:'Personalizado',p:null,s:'digite a sua alíquota'}};
+const REG={simples:{n:'Simples Nacional',s:'alíquota efetiva automática'},lp:{n:'Lucro Presumido',s:'IRPJ, CSLL, PIS, COFINS e ISS'},custom:{n:'Personalizado',s:'digite a sua alíquota'}};
+// LC 123/2006 (redação LC 155/2016): [limite RBT12, alíquota nominal, parcela a deduzir]
+const S3=[[180000,.06,0],[360000,.112,9360],[720000,.135,17640],[1800000,.16,35640],[3600000,.21,125640],[4800000,.33,648000]];
+const S5=[[180000,.155,0],[360000,.18,4500],[720000,.195,9900],[1800000,.205,17100],[3600000,.23,62100],[4800000,.305,540000]];
+const CHECKS=[
+ ['Alíquota de impostos confere','Simples: com a alíquota efetiva da última guia DAS. Presumido: com as guias de IRPJ, CSLL, PIS, COFINS e ISS.'],
+ ['Anexo e Fator R (ou equiparação hospitalar) confirmados','A contabilidade confirma o anexo e se há planejamento de pró-labore para manter o Fator R.'],
+ ['Custo total da folha com encargos confere','Salários, encargos, férias, 13º e benefícios, não só o salário em carteira.'],
+ ['Custos fixos conferem com a DRE dos últimos 3 meses','Média do balancete ou DRE, incluindo despesas que aparecem só de vez em quando.'],
+ ['Taxas da maquininha conferidas no contrato','Débito, crédito à vista, tabela de parcelamento e antecipação.'],
+ ['Forma de pagamento do repasse médico definida','Pessoa jurídica, RPA ou folha, e se gera imposto ou encargo extra para a clínica.']];
 const CUSTOS=[
  ['alug','Aluguel e condomínio','Inclua IPTU e seguro do imóvel divididos por 12. Ex.: aluguel R$ 5.800 + condomínio R$ 700 = R$ 6.500.'],
  ['equipe','Equipe (secretária, técnicos) + encargos','Some salários, INSS, FGTS, férias, 13º, vale-transporte e refeição. Peça à contabilidade o custo total da folha, não só o salário em carteira.'],
@@ -379,17 +441,27 @@ const CUSTOS=[
  ['cont','Contabilidade, lixo hospitalar e licenças','Honorários contábeis, coleta de resíduos de saúde, alvarás, vigilância sanitária e registro no conselho, divididos por mês.'],
  ['out','Outros (marketing, manutenção, depreciação)','Marketing fixo, manutenção e depreciação de aparelhos. Ex.: ultrassom de R$ 120 mil em 5 anos = R$ 2.000 por mês. Não some aqui o seu repasse.']];
 const blank=()=>({step:1,tab:'comp',margem:20,
- clinic:{nome:'',custos:CUSTOS.map(c=>({id:c[0],v:0})),extra:[],salas:1,dias:22,horas:8,ocup:70,regime:'s3',impCustom:0,cartao:3.5,parc:1.4},
+ clinic:{nome:'',custos:CUSTOS.map(c=>({id:c[0],v:0})),extra:[],salas:1,dias:22,horas:8,ocup:70,regime:'simples',anexo:'auto',rbt12:0,folha12:0,iss:3,equip:false,impCustom:0,
+  mix:{pix:40,deb:15,cred:25,parc:20},deb:1.5,cartao:3.5,parc:1.4,nParc:3,modoTaxa:'mix',val:[],valData:'',valQuem:''},
  proc:{nome:'',tempo:30,retorno:false,retMin:20,retPct:30,mats:[],repTipo:'fixo',repVal:0},
- sim:{tabela:0,desc:5,modo:'pix',parc:1},conv:{valor:0,glosa:5,qtd:10}});
+ sim:{tabela:0,desc:5,modo:'pix',parc:1},conv:{valor:0,glosa:5,qtd:10,prazo:45,juros:1}});
 const exemplo=()=>({step:1,tab:'comp',margem:20,
- clinic:{nome:'Clínica Exemplo',custos:[{id:'alug',v:6500},{id:'equipe',v:9800},{id:'util',v:2200},{id:'cont',v:1500},{id:'out',v:1200}],extra:[],salas:3,dias:22,horas:9,ocup:70,regime:'s3',impCustom:0,cartao:3.5,parc:1.4},
+ clinic:{nome:'Clínica Exemplo',custos:[{id:'alug',v:6500},{id:'equipe',v:9800},{id:'util',v:2200},{id:'cont',v:1500},{id:'out',v:1200}],extra:[],salas:3,dias:22,horas:9,ocup:70,
+  regime:'simples',anexo:'auto',rbt12:1080000,folha12:324000,iss:3,equip:false,impCustom:0,mix:{pix:40,deb:15,cred:25,parc:20},deb:1.5,cartao:3.5,parc:1.4,nParc:3,modoTaxa:'mix',val:[],valData:'',valQuem:''},
  proc:{nome:'Infiltração articular guiada por ultrassom',tempo:40,retorno:true,retMin:20,retPct:30,repTipo:'fixo',repVal:300,mats:[
   {n:'Seringa 10 ml',cc:95,qc:100,qu:2},{n:'Agulha 40x12',cc:28,qc:100,qu:2},{n:'Luva estéril (par)',cc:120,qc:50,qu:1},
   {n:'Capa estéril para transdutor',cc:180,qc:20,qu:1},{n:'Lidocaína 2% frasco 20 ml (em ml)',cc:18,qc:20,qu:5},
   {n:'Clorexidina alcoólica 1 L (em ml)',cc:32,qc:1000,qu:30},{n:'Gel para ultrassom 5 L (em ml)',cc:45,qc:5000,qu:20},{n:'Gaze estéril (pacote)',cc:55,qc:100,qu:2}]},
- sim:{tabela:0,desc:5,modo:'pix',parc:1},conv:{valor:280,glosa:5,qtd:15}});
-
+ sim:{tabela:0,desc:5,modo:'pix',parc:1},conv:{valor:280,glosa:5,qtd:15,prazo:45,juros:1}});
+function migrate(o){
+ const b=blank();
+ o.clinic=Object.assign({},b.clinic,o.clinic);o.clinic.mix=Object.assign({},b.clinic.mix,o.clinic.mix||{});
+ if(o.clinic.regime==='s3'||o.clinic.regime==='s5'){o.clinic.anexo=o.clinic.regime==='s3'?'3':'5';o.clinic.regime='simples'}
+ if(!REG[o.clinic.regime])o.clinic.regime='simples';
+ if(!Array.isArray(o.clinic.val))o.clinic.val=[];
+ o.proc=Object.assign({},b.proc,o.proc);o.sim=Object.assign({},b.sim,o.sim);o.conv=Object.assign({},b.conv,o.conv);
+ return Object.assign(b,o);
+}
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 let S, procs=ls.get(KP)||[], isExample=false;
 const $=id=>document.getElementById(id);
@@ -403,19 +475,45 @@ const roundUp=v=>!Number.isFinite(v)?NaN:v<100?Math.ceil(v/5)*5:v<1000?Math.ceil
 const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
 const setP=(o,p,v)=>{const k=p.split('.');const l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v};
 
+function taxInfo(c){
+ const rbt=n(c.rbt12),folha=n(c.folha12),w=[];
+ if(c.regime==='custom')return {rate:n(c.impCustom)/100,nome:'Personalizado',lines:[['Alíquota informada',n(c.impCustom)/100]],w};
+ if(c.regime==='lp'){
+  const pir=c.equip?.08:.32,pcs=c.equip?.12:.32,M=rbt/12,ir=.15*pir,cs=.09*pcs,ad=M>0?Math.max(0,pir*M-20000)*.10/M:0,iss=n(c.iss)/100;
+  if(!(rbt>0))w.push(['warn','Informe o faturamento dos últimos 12 meses para calcular o adicional de IRPJ (10% sobre o lucro presumido acima de R$ 20 mil/mês).']);
+  if(c.equip)w.push(['warn','Equiparação hospitalar ligada: vale só para procedimentos hospitalares e exige requisitos legais. Confirme com a contabilidade.']);
+  return {rate:ir+cs+.0065+.03+iss+ad,nome:'Lucro Presumido'+(c.equip?' com equiparação hospitalar':''),
+   lines:[[`IRPJ (15% sobre presunção de ${pc(pir,0)})`,ir],['Adicional de IRPJ',ad],[`CSLL (9% sobre presunção de ${pc(pcs,0)})`,cs],['PIS',.0065],['COFINS',.03],['ISS',iss]],w};
+ }
+ const fr=rbt>0?folha/rbt:NaN;
+ const anexo=c.anexo==='auto'?(Number.isFinite(fr)?(fr>=.28?'3':'5'):'5'):c.anexo;
+ const tab=anexo==='3'?S3:S5;let fx=tab.findIndex(x=>rbt<=x[0]);const over=fx<0;if(over)fx=5;
+ const [,al,ded]=tab[fx],rate=rbt>0?(rbt*al-ded)/rbt:al;
+ if(c.anexo==='auto'&&!Number.isFinite(fr))w.push(['warn','Informe faturamento e folha dos últimos 12 meses. Sem eles, a calculadora usa o Anexo V (mais caro), por segurança.']);
+ if(Number.isFinite(fr)&&fr>=.25&&fr<.31)w.push(['warn',`Fator R de ${pc(fr)}, perto do limite de 28%: uma folha menor em poucos meses muda o anexo e o imposto.`]);
+ if(c.anexo==='3'&&Number.isFinite(fr)&&fr<.28)w.push(['bad',`Anexo III forçado, mas o Fator R é ${pc(fr)} (abaixo de 28%). Pela regra, a clínica estaria no Anexo V.`]);
+ if(over)w.push(['bad','Faturamento acima de R$ 4,8 milhões: acima do limite do Simples Nacional. Revise o regime com a contabilidade.']);
+ else if(rbt>3600000)w.push(['warn','Acima de R$ 3,6 milhões, o ISS sai do DAS e é recolhido à parte. Confirme a alíquota total com a contabilidade.']);
+ return {rate,nome:`Simples Nacional · Anexo ${anexo==='3'?'III':'V'}`,anexo,fr,fx:fx+1,al,ded,
+  lines:[['Fator R (folha ÷ faturamento)',fr],[`Faixa ${fx+1}: alíquota nominal`,al],['Parcela a deduzir',ded]],w};
+}
+function payInfo(c){
+ const x=c.mix,s=n(x.pix)+n(x.deb)+n(x.cred)+n(x.parc),tDeb=n(c.deb)/100,tCred=n(c.cartao)/100,tParc=tCred+Math.max(0,n(c.nParc)-1)*n(c.parc)/100;
+ return {s,tDeb,tCred,tParc,mix:s>0?(n(x.deb)*tDeb+n(x.cred)*tCred+n(x.parc)*tParc)/s:tCred,pior:Math.max(tCred,tParc,tDeb)};
+}
 function calc(){
  const c=S.clinic,p=S.proc;
  const F=sum(c.custos.map(x=>n(x.v)))+sum(c.extra.map(x=>n(x.v)));
  const minDisp=n(c.salas)*n(c.dias)*n(c.horas)*60, minProd=minDisp*n(c.ocup)/100;
  const cpm=minProd>0?F/minProd:0;
- const tax=(c.regime==='custom'?n(c.impCustom):REG[c.regime].p)/100, card=n(c.cartao)/100;
+ const tx=taxInfo(c),pay=payInfo(c),tax=tx.rate,card=c.modoTaxa==='pior'?pay.pior:pay.mix;
  const mats=p.mats.map(m=>n(m.qc)>0?n(m.cc)/n(m.qc)*n(m.qu):0), ins=sum(mats);
  const sala=n(p.tempo)*cpm, ret=p.retorno?n(p.retMin)*cpm*n(p.retPct)/100:0;
  const repFixo=p.repTipo==='fixo'?n(p.repVal):0, repPct=p.repTipo==='pct'?n(p.repVal)/100:0;
  const CD=sala+ret+ins+repFixo, varPct=tax+card+repPct, m=n(S.margem)/100;
  const den=1-varPct-m, preco=den>0.001?CD/den:NaN, denMin=1-varPct, min=denMin>0.001?CD/denMin:NaN;
  const comp=[['Custos fixos da sala',sala+ret,'--c1'],['Insumos',ins,'--c2'],['Repasse médico',repFixo+repPct*preco,'--c3'],['Impostos e cartão',(tax+card)*preco,'--c4'],['Lucro líquido da clínica',m*preco,'--c5']];
- return {F,minDisp,minProd,cpm,tax,card,mats,ins,sala,ret,repFixo,repPct,CD,varPct,m,den,preco,min,comp};
+ return {tx,pay,F,minDisp,minProd,cpm,tax,card,mats,ins,sala,ret,repFixo,repPct,CD,varPct,m,den,preco,min,comp};
 }
 
 function renderCustos(){
@@ -433,6 +531,9 @@ function renderMats(){
  <td class="c" data-l="Custo por uso" id="mc-${i}">—</td>
  <td><button class="x" type="button" data-act="delMat" data-i="${i}" aria-label="Remover material">×</button></td></tr>`).join(''):`<tr><td colspan="6" class="note" style="padding:14px 4px">Nenhum material. Consulta simples pode não ter; procedimento quase sempre tem.</td></tr>`;
 }
+function renderChecks(){
+ $('checks').innerHTML=CHECKS.map((k,i)=>`<label class="chk" for="ck${i}"><input type="checkbox" id="ck${i}" data-ck="${i}"${S.clinic.val[i]?' checked':''}><span>${k[0]}<small>${k[1]}</small></span></label>`).join('');
+}
 function renderRegimes(){
  $('regimes').innerHTML=Object.entries(REG).map(([k,r])=>`<button type="button" data-act="regime" data-v="${k}">${r.n}<small>${r.s}</small></button>`).join('');
 }
@@ -440,8 +541,8 @@ function renderProcs(){
  $('selProc').innerHTML='<option value="">— escolha um procedimento salvo —</option>'+procs.map((p,i)=>`<option value="${i}">${esc(p.proc.nome||'Sem nome')}</option>`).join('');
 }
 function fill(){
- document.querySelectorAll('[data-b]').forEach(el=>{const v=getP(S,el.dataset.b);if(el.type==='checkbox')el.checked=!!v;else el.value=(el.type==='number'&&!v)?'':v});
- renderCustos();renderMats();sync();
+ document.querySelectorAll('[data-b]').forEach(el=>{const v=getP(S,el.dataset.b);if(el.type==='checkbox')el.checked=!!v;else el.value=(el.type==='number'&&!v)?'':(v??'')});
+ renderCustos();renderMats();renderChecks();sync();
 }
 function sync(){
  document.querySelectorAll('.step').forEach(el=>el.classList.toggle('hide',el.dataset.s!=String(S.step)));
@@ -451,7 +552,10 @@ function sync(){
  document.querySelectorAll('[data-act=regime]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.clinic.regime));
  document.querySelectorAll('[data-act=rep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.proc.repTipo));
  document.querySelectorAll('[data-act=modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.sim.modo));
- $('boxCustom').classList.toggle('hide',S.clinic.regime!=='custom');
+ const rg=S.clinic.regime;$('boxCustom').classList.toggle('hide',rg!=='custom');$('boxFat').classList.toggle('hide',rg==='custom');
+ $('boxFolha').classList.toggle('hide',rg!=='simples');$('boxSimples').classList.toggle('hide',rg!=='simples');$('boxLP').classList.toggle('hide',rg!=='lp');
+ document.querySelectorAll('[data-act=anexo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.clinic.anexo));
+ document.querySelectorAll('[data-act=modoTaxa]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.clinic.modoTaxa));
  $('boxRet').classList.toggle('hide',!S.proc.retorno);
  $('boxParc').classList.toggle('hide',S.sim.modo!=='cartao');
  const f=S.proc.repTipo==='fixo';$('uRepA').innerHTML=f?'R$&nbsp;':'';$('uRepB').textContent=f?'':'% do preço';
@@ -471,6 +575,9 @@ function update(){
  $('vOcup').textContent=`${n(c.ocup)/10} de 10 (${nf(n(c.ocup))}%)`;
  $('sDisp').textContent=nf(r.minDisp/60)+' h';$('sProd').textContent=nf(r.minProd/60)+' h';
  $('sHora').textContent=brl(r.cpm*60);$('sMin').textContent=brl(r.cpm);
+ const t=r.tx;$('taxMemo').innerHTML=`<table>${t.lines.map(l=>`<tr><td>${l[0]}</td><td>${l[0]==='Parcela a deduzir'?brl(l[1]):pc(l[1],2)}</td></tr>`).join('')}</table><p style="margin-top:6px"><b>${esc(t.nome)}: alíquota efetiva de ${pc(t.rate,2)} sobre o preço</b></p>${t.w.map(x=>`<p class="${x[0]}" style="margin-top:4px">${x[1]}</p>`).join('')}`;
+ const py=r.pay;$('mixSum').innerHTML=py.s===100?`Soma: 100%. Taxa média ponderada: <b>${pc(py.mix,2)}</b>.`:`<span class="warn">A soma está em ${nf(py.s)}%. A calculadora proporcionaliza, mas o ideal é fechar 100%.</span> Taxa média: <b>${pc(py.mix,2)}</b>.`;
+ $('txMix').textContent=pc(py.mix,2)+' ponderada';$('txPior').textContent=pc(py.pior,2)+': todos na pior forma';
  // passo 2
  $('vRet').textContent=nf(n(S.proc.retPct))+'%';
  r.mats.forEach((v,i)=>{const el=$('mc-'+i);if(el)el.textContent=brl(v)});
@@ -497,12 +604,15 @@ function update(){
  else if(r.varPct+r.m>0.8)al.push(['warn',`Atenção: ${pc(r.varPct+r.m)} do preço já está comprometido com percentuais. Pequenas mudanças nos custos mexem muito no preço.`]);
  if(n(S.proc.tempo)<=0)al.push(['warn','Informe o tempo de sala do procedimento (passo 2).']);
  if(r.F>0&&n(c.ocup)>=95)al.push(['warn','Ocupação acima de 95% é rara na prática. Se for otimista, o preço sai baixo.']);
+ r.tx.w.filter(x=>x[0]==='bad').forEach(x=>al.push(x));
+ const nv=CHECKS.filter((k,i)=>c.val[i]).length;
+ al.push(nv===CHECKS.length?['ok',`Premissas conferidas com a contabilidade${c.valData?' em '+c.valData.split('-').reverse().join('/'):''}.`]:['warn',`Premissas ainda não validadas com a contabilidade (${nv} de ${CHECKS.length} itens). Veja o passo 1.`]);
  $('alerts').innerHTML=al.map(a=>`<div class="alert ${a[0]}">${a[1]}</div>`).join('');
  // composição
  $('compTab').innerHTML=`<tr><td>Custo da sala (${nf(n(S.proc.tempo))} min × ${brl(r.cpm)})</td><td>${brl(r.sala)}</td></tr>`+
  (S.proc.retorno?`<tr><td>Retorno embutido (${nf(n(S.proc.retMin))} min × ${nf(n(S.proc.retPct))}% dos pacientes)</td><td>${brl(r.ret)}</td></tr>`:'')+
  `<tr><td>Insumos</td><td>${brl(r.ins)}</td></tr><tr><td>Repasse ${r.repFixo?'fixo':pc(r.repPct)+' do preço'}</td><td>${ok?brl(r.repFixo+r.repPct*r.preco):'—'}</td></tr>`+
- `<tr><td>Impostos (${pc(r.tax,2)} do preço)</td><td>${ok?brl(r.tax*r.preco):'—'}</td></tr><tr><td>Taxa da maquininha (${pc(r.card,2)} do preço)</td><td>${ok?brl(r.card*r.preco):'—'}</td></tr>`+
+ `<tr><td>Impostos (${pc(r.tax,2)} do preço)</td><td>${ok?brl(r.tax*r.preco):'—'}</td></tr><tr><td>Taxas de pagamento (${S.clinic.modoTaxa==='pior'?'pior caso':'mix real'}, ${pc(r.card,2)} do preço)</td><td>${ok?brl(r.card*r.preco):'—'}</td></tr>`+
  `<tr><td class="ok">Lucro líquido da clínica (${pc(r.m)})</td><td class="ok">${ok?brl(r.m*r.preco):'—'}</td></tr><tr class="t"><td>Preço sugerido</td><td>${brl(r.preco)}</td></tr>`;
  $('memo').innerHTML=`<p><b>Memória de cálculo (markup divisor)</b></p><p>Custos diretos = sala ${brl(r.sala+r.ret)} + insumos ${brl(r.ins)} + repasse fixo ${brl(r.repFixo)} = <b>${brl(r.CD)}</b></p><p>Divisor = 1 − (${pc(r.tax,2)} impostos + ${pc(r.card,2)} cartão + ${pc(r.repPct)} repasse + ${pc(r.m)} lucro) = <b>${nf(r.den,4)}</b></p><p>Preço = ${brl(r.CD)} ÷ ${nf(r.den,4)} = <b>${brl(r.preco)}</b></p><p class="note">Somar percentuais ao custo (custo + 30%) dá um preço menor e a clínica perde dinheiro, porque impostos e taxas são cobrados sobre o preço final.</p>`;
  simUpdate(r);convUpdate(r);
@@ -513,7 +623,7 @@ function simUpdate(r){
  $('sTab').placeholder=Number.isFinite(P)?nf(P,2):'0';
  $('vDesc').textContent=nf(n(sim.desc))+'%';const np=Math.max(1,n(sim.parc));$('vParc').textContent=np===1?'À vista':np+'x';
  if(!Number.isFinite(P)||P<=0){$('simOut').innerHTML='<p class="note">Complete os passos 1 e 2 para simular.</p>';return}
- const fee=sim.modo==='pix'?0:r.card+(np-1)*n(S.clinic.parc)/100, d=n(sim.desc)/100, R=P*(1-d);
+ const fee=sim.modo==='pix'?0:sim.modo==='debito'?r.pay.tDeb:r.pay.tCred+(np-1)*n(S.clinic.parc)/100, d=n(sim.desc)/100, R=P*(1-d);
  const imp=r.tax*R, tx=fee*R, rep=r.repFixo+r.repPct*R, cust=r.sala+r.ret+r.ins, lucro=R-imp-tx-rep-cust, mg=R>0?lucro/R:0;
  const k=1-r.tax-fee-r.repPct, dmax=k>0?1-r.CD/(k*P):NaN, dMeta=(k-r.m)>0?1-r.CD/((k-r.m)*P):NaN;
  const cls=lucro<0?'bad':mg<r.m-0.0005?'warn':'ok';
@@ -521,7 +631,7 @@ function simUpdate(r){
  const txt=lucro<0?'Esse desconto não cobre os custos. Não ofereça nessa condição.':mg<r.m-0.0005?`Margem de ${pc(mg)}, abaixo da meta de ${pc(r.m)}. Ainda sem prejuízo.`:`Margem de ${pc(mg)}, dentro da meta de ${pc(r.m)}.`;
  $('simOut').innerHTML=verdictBox(cls,title,txt)+`<table class="kv" style="margin-top:12px">
  <tr><td>Paciente paga ${sim.modo==='cartao'&&np>1?`(${np}x de ${brl(R/np)})`:''}</td><td>${brl(R)}</td></tr>
- <tr><td>Impostos</td><td>− ${brl(imp)}</td></tr><tr><td>Taxa ${sim.modo==='pix'?'(PIX sem taxa)':`do cartão (${pc(fee,2)})`}</td><td>− ${brl(tx)}</td></tr>
+ <tr><td>Impostos</td><td>− ${brl(imp)}</td></tr><tr><td>Taxa ${sim.modo==='pix'?'(PIX sem taxa)':`${sim.modo==='debito'?'do débito':'do crédito'} (${pc(fee,2)})`}</td><td>− ${brl(tx)}</td></tr>
  <tr><td>Repasse médico</td><td>− ${brl(rep)}</td></tr><tr><td>Sala e insumos</td><td>− ${brl(cust)}</td></tr>
  <tr class="t"><td>Lucro líquido</td><td class="${cls}">${brl(lucro)}</td></tr></table>
  <div class="stats"><div class="stat"><small>Desconto máximo mantendo a meta</small><span class="num">${Number.isFinite(dMeta)?(dMeta<0?'nenhum':pc(dMeta)):'—'}</span></div><div class="stat"><small>Desconto máximo sem prejuízo</small><span class="num">${Number.isFinite(dmax)?(dmax<0?'nenhum':pc(dmax)):'—'}</span></div></div>
@@ -530,13 +640,13 @@ function simUpdate(r){
 function convUpdate(r){
  const v=S.conv, V=n(v.valor), g=n(v.glosa)/100, q=n(v.qtd);
  if(V<=0||!(r.CD>0)){$('convOut').innerHTML='<p class="note" style="margin-top:12px">Digite quanto o plano paga para ver se o atendimento cobre os custos.</p>';return}
- const rec=V*(1-g), imp=r.tax*V, rep=r.repPct*rec, lucro=rec-imp-rep-r.CD, mg=lucro/V, k=(1-g)*(1-r.repPct)-r.tax, vmin=k>0?r.CD/k:NaN, vmeta=(k-r.m)>0?r.CD/(k-r.m):NaN;
+ const dias=n(v.prazo),ij=n(v.juros)/100,fv=1/Math.pow(1+ij,dias/30),rec=V*(1-g),fin=rec*(1-fv), imp=r.tax*V, rep=r.repPct*rec, lucro=rec-fin-imp-rep-r.CD, mg=lucro/V, k=(1-g)*(fv-r.repPct)-r.tax, vmin=k>0?r.CD/k:NaN, vmeta=(k-r.m)>0?r.CD/(k-r.m):NaN;
  const cls=lucro<0?'bad':mg<r.m?'warn':'ok';
  $('convOut').innerHTML=verdictBox(cls,lucro<0?`Perde ${brl(-lucro)} por atendimento`:`Ganha ${brl(lucro)} por atendimento`,
  (lucro<0?`Atendendo ${nf(q)} pacientes por mês, a clínica perde cerca de ${brl(-lucro*q)} no mês. Renegocie ou limite a agenda deste convênio.`:`Margem de ${pc(mg)} sobre o valor faturado${mg<r.m?`, abaixo da meta de ${pc(r.m)}`:''}. Com ${nf(q)} atendimentos/mês: cerca de ${brl(lucro*q)}.`))+
- `<table class="kv" style="margin-top:12px"><tr><td>Valor faturado</td><td>${brl(V)}</td></tr><tr><td>Glosa (${pc(g)})</td><td>− ${brl(V-rec)}</td></tr><tr><td>Impostos sobre o faturado</td><td>− ${brl(imp)}</td></tr><tr><td>Repasse médico</td><td>− ${brl(rep+r.repFixo)}</td></tr><tr><td>Sala e insumos</td><td>− ${brl(r.sala+r.ret+r.ins)}</td></tr><tr class="t"><td>Resultado por atendimento</td><td class="${cls}">${brl(lucro)}</td></tr></table>
+ `<table class="kv" style="margin-top:12px"><tr><td>Valor faturado</td><td>${brl(V)}</td></tr><tr><td>Glosa (${pc(g)})</td><td>− ${brl(V-rec)}</td></tr><tr><td>Custo do prazo (${nf(dias)} dias a ${nf(n(v.juros),2)}% a.m.)</td><td>− ${brl(fin)}</td></tr><tr><td>Impostos sobre o faturado</td><td>− ${brl(imp)}</td></tr><tr><td>Repasse médico</td><td>− ${brl(rep+r.repFixo)}</td></tr><tr><td>Sala e insumos</td><td>− ${brl(r.sala+r.ret+r.ins)}</td></tr><tr class="t"><td>Resultado por atendimento</td><td class="${cls}">${brl(lucro)}</td></tr></table>
  <div class="stats"><div class="stat"><small>Mínimo que o plano deve pagar (empate)</small><span class="num">${brl(vmin)}</span></div><div class="stat"><small>Para atingir a meta de ${pc(r.m)}</small><span class="num">${brl(vmeta)}</span></div><div class="stat"><small>Preço particular sugerido</small><span class="num">${brl(r.preco)}</span></div></div>
- <p class="note" style="margin-top:10px">Usa os mesmos custos e repasse do passo 2. Não inclui o custo financeiro do prazo de pagamento do convênio (normalmente 30 a 60 dias).</p>`;
+ <p class="note" style="margin-top:10px">Usa os mesmos custos e repasse do passo 2. O custo do prazo traz o valor recebido a valor presente: dinheiro que chega em ${nf(dias)} dias vale menos que dinheiro hoje.</p>`;
 }
 
 function ficha(){
@@ -550,13 +660,27 @@ function ficha(){
  <tr><td>Custos fixos mensais</td><td>${brl(r.F)}</td></tr><tr><td>Capacidade</td><td>${nf(n(c.salas))} sala(s) · ${nf(n(c.dias))} dias · ${nf(n(c.horas),1)} h/dia</td></tr>
  <tr><td>Ocupação real</td><td>${nf(n(c.ocup))}%</td></tr><tr><td>Custo por minuto de sala</td><td>${brl(r.cpm)}</td></tr>
  <tr><td>Tempo de sala</td><td>${nf(n(p.tempo))} min${p.retorno?` + retorno ${nf(n(p.retMin))} min (${nf(n(p.retPct))}% voltam)`:''}</td></tr>
- <tr><td>Regime tributário</td><td>${REG[c.regime].n} · ${pc(r.tax,2)}</td></tr><tr><td>Taxa média do cartão</td><td>${pc(r.card,2)}</td></tr>
- <tr><td>Repasse</td><td>${p.repTipo==='fixo'?brl(r.repFixo)+' fixo':pc(r.repPct)+' do preço'}</td></tr><tr><td>Margem de lucro líquida</td><td>${pc(r.m)}</td></tr></table>
+ <tr><td>Regime tributário</td><td>${esc(r.tx.nome)} · efetiva ${pc(r.tax,2)}</td></tr><tr><td>Taxas de pagamento (${c.modoTaxa==='pior'?'pior caso':'mix real'})</td><td>${pc(r.card,2)}</td></tr>
+ <tr><td>Repasse</td><td>${p.repTipo==='fixo'?brl(r.repFixo)+' fixo':pc(r.repPct)+' do preço'}</td></tr><tr><td>Margem de lucro líquida</td><td>${pc(r.m)}</td></tr><tr><td>Validação contábil</td><td>${CHECKS.every((k,i)=>c.val[i])?'Conferido'+(c.valData?' em '+c.valData.split('-').reverse().join('/'):'')+(c.valQuem?' por '+esc(c.valQuem):''):'Não validado ('+CHECKS.filter((k,i)=>c.val[i]).length+' de '+CHECKS.length+')'}</td></tr></table>
  <p class="note" style="margin-top:12px">Preço = custos diretos ${brl(r.CD)} ÷ (1 − ${pc(r.varPct+r.m,2)}) = ${brl(r.preco)}. Valores estimados a partir das premissas acima; confirme alíquotas com a contabilidade.</p></div>`;
 }
 function fichaTxt(){
  const r=calc(),p=S.proc;
  return `${S.clinic.nome||'Clínica'} - Ficha de precificação (${new Date().toLocaleDateString('pt-BR')})\n${p.nome||'Procedimento'}\nPreço sugerido: ${brl(r.preco)} (tabela ${brl(roundUp(r.preco))})\nPreço mínimo: ${brl(r.min)}\n`+r.comp.map(x=>`- ${x[0]}: ${brl(x[1])}`).join('\n')+`\nCusto por minuto de sala: ${brl(r.cpm)} | Margem: ${pc(r.m)}`;
+}
+function msgCont(){
+ const r=calc(),c=S.clinic,t=r.tx,eq=c.custos.find(x=>x.id==='equipe');
+ const L=[`Olá! Estou revisando a precificação da ${c.nome||'clínica'} e preciso que vocês confirmem alguns números:`,''];
+ if(c.regime==='simples')L.push(`1. Regime: Simples Nacional, ${t.nome.split('· ')[1]}. Faturamento dos últimos 12 meses: ${brl(n(c.rbt12))}. Folha dos últimos 12 meses (com pró-labore e encargos): ${brl(n(c.folha12))}. Fator R: ${pc(t.fr)}. Alíquota efetiva que estou usando: ${pc(t.rate,2)}. Está correto? Há algum tributo recolhido fora do DAS?`,
+  '2. O anexo está correto? Existe planejamento de pró-labore para manter o Fator R acima de 28%?');
+ else if(c.regime==='lp')L.push(`1. Regime: Lucro Presumido. Estou usando ${pc(t.rate,2)} no total (IRPJ, CSLL, PIS, COFINS e ISS de ${nf(n(c.iss),2)}%${c.equip?', com equiparação hospitalar':''}). Está correto, incluindo o adicional de IRPJ?`,
+  `2. A clínica ${c.equip?'tem':'poderia ter'} equiparação hospitalar? Para quais procedimentos ela vale?`);
+ else L.push(`1. Estou usando alíquota total de ${pc(t.rate,2)} sobre o faturamento. Está correta para o nosso regime?`,'2. Há previsão de mudança de regime nos próximos 12 meses?');
+ L.push(`3. Custo mensal da equipe com todos os encargos: ${brl(n(eq?.v))}. Confere?`,
+  `4. Custos fixos mensais somam ${brl(r.F)}. Confere com a DRE ou o balancete dos últimos 3 meses?`,
+  `5. O repasse médico (${S.proc.repTipo==='fixo'?brl(n(S.proc.repVal))+' por atendimento':nf(n(S.proc.repVal))+'% do valor'}) é pago como? PJ, RPA ou folha? Gera imposto ou encargo extra para a clínica?`,
+  '','Obrigado!');
+ return L.join('\n');
 }
 function modal(html){$('mbox').innerHTML=html;$('modal').classList.add('on');$('mbox').querySelector('button')?.focus()}
 function closeM(){$('modal').classList.remove('on')}
@@ -574,6 +698,7 @@ addEventListener('scroll',hideTip,{passive:true});
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.b){setP(S,t.dataset.b,t.type==='checkbox'?t.checked:t.type==='number'||t.type==='range'?n(t.value):t.value);if(t.dataset.b==='proc.retorno')return sync(),save()}
+ else if(t.dataset.ck!=null){S.clinic.val[+t.dataset.ck]=t.checked}
  else if(t.dataset.l){const arr=t.dataset.l==='custos'?S.clinic.custos:t.dataset.l==='extra'?S.clinic.extra:S.proc.mats;const f=t.dataset.f;arr[+t.dataset.i][f]=f==='n'?t.value:n(t.value)}
  else return;
  update();save();
@@ -591,6 +716,10 @@ document.addEventListener('click',e=>{
  else if(a==='regime'){S.clinic.regime=v;sync();save()}
  else if(a==='rep'){S.proc.repTipo=v;sync();save()}
  else if(a==='modo'){S.sim.modo=v;sync();save()}
+ else if(a==='anexo'){S.clinic.anexo=v;sync();save()}
+ else if(a==='modoTaxa'){S.clinic.modoTaxa=v;sync();save()}
+ else if(a==='msgCont'){modal(`<h2>Mensagem para a contabilidade</h2><p class="note">Revise, copie e envie pelo canal que você já usa com o escritório.</p><textarea class="ta" id="msgTxt" readonly>${esc(msgCont())}</textarea><div class="mact"><button class="btn" type="button" data-act="fechar">Fechar</button><button class="btn solid" type="button" data-act="copiarMsg">Copiar mensagem</button></div><p class="note" id="fMsg" style="text-align:right;margin-top:8px"></p>`)}
+ else if(a==='copiarMsg'){navigator.clipboard?.writeText(msgCont()).then(()=>$('fMsg').textContent='Mensagem copiada.',()=>{$('msgTxt').select();$('fMsg').textContent='Texto selecionado: use Ctrl+C ou Copiar.'})}
  else if(a==='addCusto'){S.clinic.extra.push({n:'',v:0});renderCustos();update();save();$('ce-n-'+(S.clinic.extra.length-1))?.focus()}
  else if(a==='delCusto'){S.clinic.extra.splice(+b.dataset.i,1);renderCustos();update();save()}
  else if(a==='addMat'){S.proc.mats.push({n:'',cc:0,qc:0,qu:1});renderMats();update();save();$('m-n-'+(S.proc.mats.length-1))?.focus()}
@@ -613,7 +742,7 @@ document.addEventListener('click',e=>{
 
 function start(d){
  const saved=d&&d.clinic?d:ls.get(KEY);
- S=saved&&saved.clinic?Object.assign(blank(),saved):exemplo();
+ S=saved&&saved.clinic?migrate(saved):exemplo();
  isExample=!(saved&&saved.clinic);
  renderRegimes();renderProcs();fill();
  if(isExample)$('procMsg').textContent='Exemplo carregado: valores fictícios para demonstração. Edite ou clique em "Limpar dados".';
